@@ -1,6 +1,6 @@
 ---
 title: "Menuiserie : deux meubles sur mesure"
-summary: "Une bibliothèque pivotante et un range-bûches, conçus à partir de mesures réelles et vérifiés avant de couper."
+summary: "Un range-bûches construit et une bibliothèque pivotante en projet, conçus à partir de mesures réelles et vérifiés avant de couper."
 period: "Novembre 2026"
 context: "Projets perso, menuiserie"
 stack: ["Python", "Conception paramétrique", "Sapin massif", "Règles de visserie"]
@@ -56,10 +56,16 @@ Il fallait un endroit près de la cheminée pour ranger le bois de chauffage. Le
 | Étroit | Brindilles |
 | Niche | Allume-feu et accessoires |
 
-### Où en est le projet
+### Le résultat
 
-- Le plan est complet : 91 × 161,4 × 54,5 cm hors tout, 19 repères de pièces.
-- Plein, le meuble pèsera environ 280 kg, ce qui a guidé le choix du socle et de la fixation.
-- Le matériel est acheté. Le montage est la prochaine étape.
+<figure class="photo-pair">
+<div><img src="/photos/range-buches-avant.jpg" alt="L’emplacement vide à côté de la cheminée, avant le meuble." width="660" height="1200" loading="lazy" /><span>Avant</span></div>
+<div><img src="/photos/range-buches-apres.jpg" alt="Le range-bûches terminé, en sapin verni, avec ses compartiments remplis de bois." width="660" height="1200" loading="lazy" /><span>Après</span></div>
+<figcaption>Le meuble suit le manteau de la cheminée et range le bois par taille.</figcaption>
+</figure>
 
-J'ai rédigé le plan avec l'aide de Claude, et chaque cote vient de mes propres mesures.
+- Le meuble est construit et en service, conforme au plan : 91 × 161,4 × 54,5 cm hors tout, 19 repères de pièces.
+- Plein, il pèse environ 280 kg, ce qui a guidé le choix du socle et de la fixation.
+- Chaque compartiment a trouvé son usage, des grosses bûches aux brindilles.
+
+J’ai rédigé le plan avec l’aide de Claude, et chaque cote vient de mes propres mesures.

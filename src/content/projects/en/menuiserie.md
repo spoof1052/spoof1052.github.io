@@ -1,6 +1,6 @@
 ---
 title: "Woodworking: two made-to-measure pieces"
-summary: "A pivoting bookcase and a log store, designed from real measurements and checked before cutting."
+summary: "A finished log store and a pivoting bookcase in the works, both based on real measurements and checked before cutting."
 period: "November 2026"
 context: "Personal projects, woodworking"
 stack: ["Python", "Parametric design", "Solid fir", "Screw rules"]
@@ -56,10 +56,16 @@ The firewood needed a place near the fireplace. The piece had to fit a tight spa
 | Narrow | Twigs |
 | Niche | Firelighters and tools |
 
-### Where it stands
+### The result
 
-- The plan is complete: 91 × 161.4 × 54.5 cm overall, 19 part references.
-- Full, it will weigh around 280 kg, which drove the choice of base and wall fixing.
-- The materials are bought. Assembly is the next step.
+<figure class="photo-pair">
+<div><img src="/photos/range-buches-avant.jpg" alt="The empty spot next to the fireplace, before the piece." width="660" height="1200" loading="lazy" /><span>Before</span></div>
+<div><img src="/photos/range-buches-apres.jpg" alt="The finished log store in varnished fir, its compartments filled with wood." width="660" height="1200" loading="lazy" /><span>After</span></div>
+<figcaption>The piece follows the mantelpiece and sorts the wood by size.</figcaption>
+</figure>
+
+- The piece is built and in use, true to the plan: 91 × 161.4 × 54.5 cm overall, 19 part references.
+- Full, it weighs around 280 kg, which drove the choice of base and wall fixing.
+- Every compartment found its use, from big logs to twigs.
 
 I wrote the plan with help from Claude, and every measurement comes from my own survey.
