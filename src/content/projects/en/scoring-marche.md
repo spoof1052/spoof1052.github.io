@@ -10,11 +10,13 @@ order: 5
 
 ## The problem
 
-Help shape client recommendations from raw market data.
+Help shape client recommendations from raw market data that was hard to read as it was.
 
 ## What I did
 
-I cleaned and analysed more than 50,000 rows in Python, built a scoring model, then a multi-view Power BI tool.
+- Cleaned and analysed more than 50,000 rows in Python (Pandas).
+- Built a scoring model to rank items in the market.
+- A multi-view Power BI decision tool, to go from overview to detail.
 
 ## What changed
 

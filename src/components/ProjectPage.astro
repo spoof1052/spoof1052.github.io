@@ -1,6 +1,7 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import { t, homePath, type Lang } from '@/i18n/ui';
+import Diagram from '@/components/diagrams/Diagram.astro';
 
 interface Props { lang: Lang; entry: CollectionEntry<'projects'> }
 const { lang, entry } = Astro.props;
@@ -17,7 +18,10 @@ const d = entry.data;
     </div>
   </section>
   <div class="mx-auto grid max-w-6xl gap-12 px-6 py-14 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] md:px-14">
-    <article class="prose-atelier"><Content /></article>
+    <article class="prose-atelier min-w-0">
+      {d.diagram && <Diagram name={d.diagram} lang={lang} />}
+      <Content />
+    </article>
     <aside class="flex flex-col gap-6 self-start border-t-2 border-graphite pt-5 md:sticky md:top-8">
       <div>
         <h2 class="font-slab text-lg font-bold">{tr('project.context')}</h2>

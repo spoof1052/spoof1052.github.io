@@ -15,6 +15,7 @@ const projects = defineCollection({
     kind: z.enum(['data', 'perso']).default('data'),
     order: z.number(),
     featured: z.boolean().default(false),
+    diagram: z.string().optional(),
   }),
 });
 

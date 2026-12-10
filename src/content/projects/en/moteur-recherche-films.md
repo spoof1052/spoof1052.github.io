@@ -7,16 +7,27 @@ stack: ["Scrapy", "MongoDB", "Elasticsearch", "Flask", "Docker"]
 kind: data
 order: 4
 repo: https://github.com/titxuancdx/E4-data_engineering_tools
+diagram: films
 ---
 
 ## The problem
 
-Collect data from a public website and make it searchable, from scraping to interface.
+Build a real end-to-end data pipeline: fetch data from a public website, store it, make it searchable and show it in an interface.
 
-## What I did
+## What we did
 
-Scraped SensCritique pages with Scrapy, stored them in MongoDB, searched them with Elasticsearch, and served them in a Flask app, all in two Docker images.
+As a pair:
+
+- **Scraping** film pages from SensCritique with Scrapy.
+- **Storage** in MongoDB, chosen for how easily it handles records of varying shape.
+- **Full-text search** with Elasticsearch, which we chose to explore in depth rather than polish the map.
+- **A web interface** in Flask, with HTML, CSS and JavaScript.
+- **Two Docker images** orchestrated with Docker Compose: one for scraping, one for the app.
 
 ## What changed
 
-A complete data pipeline that starts with one command, with a demo in the README.
+The whole pipeline starts with `docker-compose up -d`, and an animated demo is in the README.
+
+## What I took from it
+
+We had used Dash on an earlier project and wanted to try something else: Flask was easy to pick up. Next time I would try Django for its built-in security features.

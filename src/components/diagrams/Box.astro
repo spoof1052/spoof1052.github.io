@@ -1,0 +1,16 @@
+---
+// Boîte de schéma : rectangle ivoire + une ou deux lignes de texte centrées.
+interface Props { x: number; y: number; w: number; h: number; lines: string[]; strong?: boolean; tone?: 'ivory' | 'oak' | 'dark' }
+const { x, y, w, h, lines, strong = false, tone = 'ivory' } = Astro.props;
+const fill = tone === 'dark' ? '#3A3F42' : tone === 'oak' ? '#CDB48C' : '#F4EBDD';
+const ink = tone === 'dark' ? '#F4EBDD' : '#2F3437';
+const lh = 19;
+const top = y + h / 2 - ((lines.length - 1) * lh) / 2;
+---
+<g>
+  <rect x={x} y={y} width={w} height={h} rx="3" fill={fill} stroke="#2F3437" stroke-width={strong ? 2.5 : 1.5} />
+  {lines.map((l, i) => (
+    <text x={x + w / 2} y={top + i * lh} dominant-baseline="middle" text-anchor="middle" fill={ink}
+      font-family="Atkinson Hyperlegible, sans-serif" font-size={i === 0 ? 16 : 14} font-weight={i === 0 ? 700 : 400}>{l}</text>
+  ))}
+</g>

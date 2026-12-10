@@ -51,3 +51,10 @@ body { margin: 0; -webkit-font-smoothing: antialiased; }
 .prose-atelier > p, .prose-atelier > ul { margin: 0 0 1rem; }
 .prose-atelier > h2:first-child { margin-top: 0; }
 p, li, dd { text-wrap: pretty; }
+.prose-atelier ol { padding-left: 1.5rem; list-style: decimal; margin: 0 0 1rem; }
+.prose-atelier table { border-collapse: collapse; margin: 0 0 1.25rem; font-size: 1.0625rem; width: 100%; max-width: 34rem; }
+.prose-atelier th, .prose-atelier td { text-align: left; padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1.5px solid var(--color-graphite); }
+.prose-atelier th { font-family: var(--font-slab); font-weight: 700; }
+.prose-atelier td:last-child, .prose-atelier th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.prose-atelier code { font-size: 0.95em; background: var(--color-oak-deep); padding: 0.1em 0.35em; border-radius: 2px; }
+.prose-atelier strong { font-weight: 700; }

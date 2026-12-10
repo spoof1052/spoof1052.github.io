@@ -7,25 +7,45 @@ stack: ["Python", "Jupyter", "sentence-transformers", "BM25", "API Claude", "FAI
 kind: data
 order: 1
 featured: true
+diagram: rag
 ---
 
 ## Le problème
 
-Retrouver un chiffre précis dans un rapport annuel de plusieurs centaines de pages, avec une réponse sourcée qui n'invente rien.
+Un rapport annuel du CAC 40 fait plusieurs centaines de pages. Y retrouver un chiffre précis prend du temps, et un chatbot généraliste peut inventer une réponse plausible. Je voulais un système qui retrouve le bon passage, cite sa page, et dise « je ne sais pas » quand la réponse n'est pas dans le document.
 
 ## Ce que j'ai fait
 
-J'ai piloté la construction d'un RAG complet en six notebooks, appliqué au Document d'enregistrement universel 2025 de Bouygues, soit 4 351 passages : recherche sémantique, BM25, recherche hybride, puis génération avec citation des pages.
+J'ai appliqué le système au Document d'enregistrement universel 2025 de Bouygues, découpé en 4 351 passages. Le parcours tient en six notebooks :
 
-J'ai écrit 58 questions dont les réponses sont vérifiées dans le document : chiffres clés, tableaux, paraphrases, calculs et questions sans réponse. J'ai classé chaque échec par cause avant de toucher un réglage.
+1. découpage du PDF en passages ;
+2. embeddings multilingues (sentence-transformers) et base vectorielle ;
+3. recherche sémantique, recherche par mots-clés (BM25) et recherche hybride, fusionnées par RRF ;
+4. génération par Claude, avec citation des pages et consigne de s'abstenir sans source ;
+5. et 6. évaluation sur un jeu de questions que j'ai écrit.
 
-Claude a écrit l'essentiel du code. J'ai fixé l'objectif, tout exécuté sur de vraies données avec la vraie API, et mené le diagnostic.
+Claude a écrit l'essentiel du code. J'ai fixé l'objectif, choisi le document, tout exécuté sur ma machine avec de vraies données et la vraie API, et mené le diagnostic.
+
+## Comment je l'ai évalué
+
+J'ai écrit 58 questions dont la réponse est vérifiée dans le rapport : chiffres clés, valeurs lues dans des tableaux, questions par métier, paraphrases, petits calculs, et 4 questions dont la réponse n'est pas dans le document.
+
+Avant de changer le moindre réglage, j'ai classé chaque échec par cause : le bon passage n'a pas été retrouvé, ou il a été retrouvé mais mal exploité. Cette étape a tout orienté : presque tous les échecs venaient de la recherche, pas du modèle.
 
 ## Ce que ça a changé
 
-- L'exactitude passe de 38/58 à 49/58.
-- Récupérer 10 passages au lieu de 4 explique l'essentiel du gain, et je l'avais prédit question par question avant de le mesurer.
-- Le système s'abstient correctement 4 fois sur 4 et n'invente jamais de réponse. Les échecs restants viennent tous de la recherche, pas du modèle.
-- Ajouter le titre de section à chaque passage fait passer le rappel de 35 à 40 sur 54.
+| Étape | Bonnes réponses |
+| --- | --- |
+| Premier essai, 4 passages récupérés | 38 sur 58 |
+| 10 passages récupérés | 47 sur 58 |
+| Outil de mesure corrigé | 49 sur 58 |
+
+- Le gain de 4 à 10 passages, je l'avais prédit question par question avant de le mesurer.
+- Le système s'abstient correctement sur les 4 questions sans réponse et n'invente jamais.
+- Ajouter le titre de section à chaque passage fait passer le rappel à 4 passages de 35 à 40 sur 54.
+
+## Pour aller plus loin
+
+Deux notebooks supplémentaires, exécutés sur des données fictives, abordent ce qu'il faudrait pour un vrai déploiement en entreprise : le passage à l'échelle (index IVF et HNSW, compression int8 et PQ, FAISS) et la sécurité (droits d'accès, données personnelles, injection de consignes, avec une démonstration où un faux document tente d'imposer un faux dividende).
 
 Le rapport analysé est disponible sur le site officiel de Bouygues.

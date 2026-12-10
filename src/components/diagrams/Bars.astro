@@ -1,0 +1,24 @@
+---
+// Barres horizontales simples, valeurs écrites au bout de chaque barre.
+interface Row { label: string; value: number; highlight?: boolean }
+interface Props { rows: Row[]; max: number; unit: string; label: string }
+const { rows, max, unit, label } = Astro.props;
+const W = 760, lw = 300, bw = W - lw - 90, rh = 44;
+const H = rows.length * rh + 30;
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} class="h-auto w-full">
+  {rows.map((r, i) => {
+    const y = 10 + i * rh;
+    const w = (r.value / max) * bw;
+    return (
+      <g>
+        <text x={lw - 14} y={y + 15} text-anchor="end" dominant-baseline="middle" font-size="14" fill="#2F3437" font-family="Atkinson Hyperlegible, sans-serif">{r.label}</text>
+        <rect x={lw} y={y} width={bw} height="30" fill="#CDB48C" />
+        <rect x={lw} y={y} width={w} height="30" fill={r.highlight ? '#23476E' : '#2F3437'} />
+        <text x={lw + w + 10} y={y + 15} dominant-baseline="middle" font-size="15" font-weight="700" fill="#2F3437" font-family="Atkinson Hyperlegible, sans-serif">{r.value}{unit}</text>
+      </g>
+    );
+  })}
+  <line x1={lw + bw} y1="4" x2={lw + bw} y2={H - 20} stroke="#4E3F2C" stroke-dasharray="3 4" />
+  <text x={lw + bw} y={H - 4} text-anchor="middle" font-size="14" fill="#4E3F2C" font-family="Atkinson Hyperlegible, sans-serif">{max}</text>
+</svg>

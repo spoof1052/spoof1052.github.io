@@ -1,0 +1,25 @@
+---
+// Chaîne de traitement horizontale : des étapes reliées par des flèches, avec un cadre optionnel.
+import Box from './Box.astro';
+interface Step { lines: string[]; strong?: boolean }
+interface Props { id: string; steps: Step[]; label: string; frame?: string; height?: number }
+const { id, steps, label, frame } = Astro.props;
+const W = 760, gap = 30, pad = frame ? 24 : 4;
+const bw = (W - pad * 2 - gap * (steps.length - 1)) / steps.length;
+const top = frame ? 46 : 10, bh = 76;
+const H = top + bh + (frame ? 24 : 10);
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} class="h-auto w-full">
+  <defs><marker id={`arr-${id}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#23476E" /></marker></defs>
+  {frame && <rect x="2" y="2" width={W - 4} height={H - 4} rx="4" fill="none" stroke="#2F3437" stroke-width="1.5" stroke-dasharray="6 5" />}
+  {frame && <text x="24" y="30" font-size="14" font-weight="700" fill="#2F3437" font-family="Zilla Slab, serif">{frame}</text>}
+  {steps.map((s, i) => {
+    const x = pad + i * (bw + gap);
+    return (
+      <g>
+        <Box x={x} y={top} w={bw} h={bh} lines={s.lines} strong={s.strong} />
+        {i < steps.length - 1 && <path d={`M${x + bw + 3} ${top + bh / 2} L${x + bw + gap - 3} ${top + bh / 2}`} stroke="#23476E" stroke-width="2.5" marker-end={`url(#arr-${id})`} />}
+      </g>
+    );
+  })}
+</svg>

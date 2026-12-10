@@ -1,0 +1,44 @@
+---
+// Choisit le schéma d'un projet à partir du champ « diagram » de sa fiche.
+import Serveur from './Serveur.astro';
+import Pipeline from './Pipeline.astro';
+import Bars from './Bars.astro';
+import Bibliotheque from './Bibliotheque.astro';
+import type { Lang } from '@/i18n/ui';
+
+interface Props { name: string; lang: Lang }
+const { name, lang } = Astro.props;
+const fr = lang === 'fr';
+
+const figures: Record<string, { caption: string; kind: string; data?: any }[]> = {
+  'serveur': [{ kind: 'serveur', caption: fr ? "Vue d'ensemble, volontairement sans adresses, noms de machines ni réglages." : 'Overview, deliberately without addresses, machine names or settings.' }],
+  'rag': [
+    { kind: 'pipeline', caption: fr ? 'La chaîne de question-réponse.' : 'The question-answering pipeline.', data: { id: 'rag', label: fr ? 'Chaîne du RAG : le rapport est découpé en passages, cherchés par recherche sémantique et BM25, fusionnés par RRF, puis Claude répond en citant les pages.' : 'RAG pipeline: the report is split into chunks, searched with semantic search and BM25, fused with RRF, then Claude answers and cites the pages.', steps: fr
+      ? [{ lines: ['Rapport annuel', '4 351 passages'] }, { lines: ['Recherche', 'sémantique + BM25'] }, { lines: ['Fusion RRF', '10 passages'] }, { lines: ['Claude', 'répond ou s’abstient'], strong: true }, { lines: ['Réponse', 'avec pages citées'] }]
+      : [{ lines: ['Annual report', '4,351 chunks'] }, { lines: ['Search', 'semantic + BM25'] }, { lines: ['RRF fusion', '10 chunks'] }, { lines: ['Claude', 'answers or abstains'], strong: true }, { lines: ['Answer', 'with cited pages'] }] } },
+    { kind: 'bars', caption: fr ? 'Bonnes réponses sur les 58 questions du jeu d’évaluation, à chaque étape.' : 'Correct answers out of the 58 evaluation questions, at each step.', data: { max: 58, unit: '/58', label: fr ? 'Bonnes réponses : 38 sur 58 au premier essai, 47 avec 10 passages, 49 après correction de la mesure.' : 'Correct answers: 38 of 58 at first, 47 with 10 chunks, 49 after fixing the measurement.', rows: fr
+      ? [{ label: 'Premier essai, 4 passages', value: 38 }, { label: '10 passages récupérés', value: 47 }, { label: 'Outil de mesure corrigé', value: 49, highlight: true }]
+      : [{ label: 'First run, 4 chunks', value: 38 }, { label: '10 chunks retrieved', value: 47 }, { label: 'Measurement fixed', value: 49, highlight: true }] } },
+  ],
+  'films': [{ kind: 'pipeline', caption: fr ? 'De la page web à la recherche, en deux conteneurs.' : 'From web page to search, in two containers.', data: { id: 'films', frame: fr ? 'docker compose, 2 images' : 'docker compose, 2 images', label: fr ? 'Chaîne du moteur de films : SensCritique, collecte Scrapy, stockage MongoDB, index Elasticsearch, application Flask.' : 'Film search pipeline: SensCritique, Scrapy scraping, MongoDB storage, Elasticsearch index, Flask app.', steps: fr
+    ? [{ lines: ['SensCritique', 'pages publiques'] }, { lines: ['Scrapy', 'collecte'] }, { lines: ['MongoDB', 'stockage'] }, { lines: ['Elasticsearch', 'recherche'], strong: true }, { lines: ['Flask', 'interface web'] }]
+    : [{ lines: ['SensCritique', 'public pages'] }, { lines: ['Scrapy', 'scraping'] }, { lines: ['MongoDB', 'storage'] }, { lines: ['Elasticsearch', 'search'], strong: true }, { lines: ['Flask', 'web interface'] }] } }],
+  'reseau': [{ kind: 'pipeline', caption: fr ? 'Architecture de l’application.' : 'Application architecture.', data: { id: 'reseau', frame: 'docker compose', label: fr ? 'Architecture : interface React et TypeScript, appels Axios vers une API FastAPI protégée par JWT, données dans PostgreSQL.' : 'Architecture: React and TypeScript front end, Axios calls to a JWT-protected FastAPI API, data in PostgreSQL.', steps: fr
+    ? [{ lines: ['Interface', 'React + TypeScript'] }, { lines: ['Axios', 'jeton JWT'] }, { lines: ['API FastAPI', 'CRUD sécurisé'], strong: true }, { lines: ['PostgreSQL', 'mots de passe hachés'] }]
+    : [{ lines: ['Front end', 'React + TypeScript'] }, { lines: ['Axios', 'JWT token'] }, { lines: ['FastAPI API', 'secured CRUD'], strong: true }, { lines: ['PostgreSQL', 'hashed passwords'] }] } }],
+  'sav': [{ kind: 'pipeline', caption: fr ? 'Les étapes du stage.' : 'The internship, step by step.', data: { id: 'sav', label: fr ? 'Étapes : ateliers avec les métiers, préparation de 12 mois de tickets, modèle prédictif, tableaux de bord et recommandations.' : 'Steps: workshops with business teams, preparing 12 months of tickets, predictive model, dashboards and recommendations.', steps: fr
+    ? [{ lines: ['Ateliers', 'avec les métiers'] }, { lines: ['12 mois de tickets', 'Pandas, SQL'] }, { lines: ['Modèle prédictif', 'Scikit-learn'], strong: true }, { lines: ['Tableaux de bord', '3 équipes'] }]
+    : [{ lines: ['Workshops', 'with business teams'] }, { lines: ['12 months of tickets', 'Pandas, SQL'] }, { lines: ['Predictive model', 'Scikit-learn'], strong: true }, { lines: ['Dashboards', '3 teams'] }] } }],
+  'bibliotheque': [{ kind: 'bibliotheque', caption: fr ? 'Pourquoi 26,5 cm et pas 35 : la trajectoire d’ouverture, vue de dessus et simplifiée.' : 'Why 26.5 cm and not 35: the opening path, simplified top view.' }],
+};
+const list = figures[name] ?? [];
+---
+{list.map((f) => (
+  <figure class="my-8 rounded-sm bg-ivory p-4 sm:p-6">
+    {f.kind === 'serveur' && <Serveur lang={lang} />}
+    {f.kind === 'bibliotheque' && <Bibliotheque lang={lang} />}
+    {f.kind === 'pipeline' && <Pipeline {...f.data} />}
+    {f.kind === 'bars' && <Bars {...f.data} />}
+    <figcaption class="mt-3 text-sm text-walnut">{f.caption}</figcaption>
+  </figure>
+))}

@@ -1,0 +1,25 @@
+---
+import type { Lang } from '@/i18n/ui';
+const { lang } = Astro.props as { lang: Lang };
+const L = {
+  fr: { wall: 'mur', pivot: 'pivot', deep: '35 cm : touche le mur', ok: '26,5 cm : passe', label: "Vue de dessus schématique : en pivotant, une étagère de 35 cm de profondeur décrit un arc qui touche le mur, alors qu'une étagère de 26,5 cm passe avec quelques millimètres de marge." },
+  en: { wall: 'wall', pivot: 'pivot', deep: '35 cm: hits the wall', ok: '26.5 cm: clears', label: 'Schematic top view: as it pivots, a 35 cm deep shelf sweeps an arc that hits the wall, while a 26.5 cm shelf clears it by a few millimetres.' },
+}[lang];
+// Pivot en (140, 250). Rayons proportionnels aux deux profondeurs.
+const px = 140, py = 250, rOk = 212, rDeep = 280;
+const hit = px + Math.sqrt(rDeep ** 2 - (py - 18) ** 2); // point où l'arc de 35 cm touche le mur
+const arc = (r: number) => `M${px + r} ${py} A${r} ${r} 0 0 0 ${px} ${py - r}`;
+---
+<svg viewBox="0 0 760 300" role="img" aria-label={L.label} class="h-auto w-full">
+  <rect x="0" y="0" width="760" height="18" fill="#2F3437" />
+  <text x="380" y="13" text-anchor="middle" font-size="14" fill="#F4EBDD" font-family="Atkinson Hyperlegible, sans-serif">{L.wall}</text>
+  <path d={arc(rDeep)} fill="none" stroke="#4E3F2C" stroke-width="2" stroke-dasharray="6 5" />
+  <path d={arc(rOk)} fill="none" stroke="#23476E" stroke-width="2.5" />
+  <rect x={px} y={py - 14} width={rOk} height="28" fill="#F4EBDD" stroke="#2F3437" stroke-width="2" />
+  <rect x={px} y={py - 14} width={rDeep} height="28" fill="none" stroke="#4E3F2C" stroke-width="1.5" stroke-dasharray="4 4" />
+  <circle cx={px} cy={py} r="7" fill="#2F3437" />
+  <text x={px - 14} y={py + 5} text-anchor="end" font-size="14" fill="#2F3437" font-family="Atkinson Hyperlegible, sans-serif">{L.pivot}</text>
+  <g stroke="#4E3F2C" stroke-width="2.5"><path d={`M${hit - 8} 20 L${hit + 8} 36`} /><path d={`M${hit + 8} 20 L${hit - 8} 36`} /></g>
+  <text x={px + 300} y={120} font-size="14" font-weight="700" fill="#4E3F2C" font-family="Atkinson Hyperlegible, sans-serif">{L.deep}</text>
+  <text x={px + 40} y={175} font-size="14" font-weight="700" fill="#23476E" font-family="Atkinson Hyperlegible, sans-serif">{L.ok}</text>
+</svg>

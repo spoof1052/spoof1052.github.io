@@ -7,16 +7,27 @@ stack: ["Scrapy", "MongoDB", "Elasticsearch", "Flask", "Docker"]
 kind: data
 order: 4
 repo: https://github.com/titxuancdx/E4-data_engineering_tools
+diagram: films
 ---
 
 ## Le problème
 
-Collecter des données d'un site public et les rendre interrogeables, de la collecte à l'interface.
+Construire un vrai pipeline de données de bout en bout : aller chercher des données sur un site public, les stocker, les rendre interrogeables et les montrer dans une interface.
 
-## Ce que j'ai fait
+## Ce que nous avons fait
 
-Collecte des fiches de SensCritique avec Scrapy, stockage dans MongoDB, recherche avec Elasticsearch, affichage dans une application Flask, le tout dans deux images Docker.
+En binôme :
+
+- **Collecte** des fiches de films de SensCritique avec Scrapy.
+- **Stockage** dans MongoDB, choisi pour sa souplesse avec des fiches de formes variées.
+- **Recherche plein texte** avec Elasticsearch, que nous avons choisi d'approfondir plutôt que de peaufiner la carte.
+- **Interface web** en Flask, avec HTML, CSS et JavaScript.
+- **Deux images Docker** orchestrées par Docker Compose : une pour la collecte, une pour l'application.
 
 ## Ce que ça a changé
 
-Un pipeline de données complet qui se lance en une commande, avec une démo dans le README.
+Tout le pipeline se lance avec `docker-compose up -d`, et une démo animée est dans le README.
+
+## Ce que j'en retiens
+
+Nous avions utilisé Dash sur un projet précédent et voulions essayer autre chose : Flask était simple à prendre en main. La prochaine fois, je testerais Django pour ses protections de sécurité intégrées.

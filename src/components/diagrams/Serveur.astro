@@ -1,0 +1,32 @@
+---
+import Box from './Box.astro';
+import type { Lang } from '@/i18n/ui';
+const { lang } = Astro.props as { lang: Lang };
+const L = {
+  fr: { devices: ['Appareils de confiance', 'téléphones, PC, famille'], tunnel: 'tunnel chiffré', roles: 'droits selon le rôle', internet: ['Internet'], closed: 'rien d’ouvert', server: 'Serveur isolé, disque chiffré', s: [['Photos'], ['Musique'], ['Films et séries'], ['DNS filtrant'], ['Tableau de bord'], ['Surveillance', 'et alertes']], note: 'un conteneur et un utilisateur sans droits par service', backup: ['Sauvegarde chiffrée', 'restauration testée'], nightly: 'chaque nuit', home: ['Réseau de la maison'], noaccess: 'aucun accès', label: "Schéma du serveur maison : les appareils de confiance passent par un tunnel chiffré vers un serveur isolé qui héberge six services cloisonnés. Rien n'est ouvert sur Internet, le serveur ne peut pas joindre le réseau de la maison, et une sauvegarde chiffrée a lieu chaque nuit." },
+  en: { devices: ['Trusted devices', 'phones, PCs, family'], tunnel: 'encrypted tunnel', roles: 'role-based access', internet: ['Internet'], closed: 'nothing open', server: 'Isolated server, encrypted disk', s: [['Photos'], ['Music'], ['Films and series'], ['Filtering DNS'], ['Dashboard'], ['Monitoring', 'and alerts']], note: 'one container and one unprivileged user per service', backup: ['Encrypted backup', 'restores tested'], nightly: 'every night', home: ['Home network'], noaccess: 'no access', label: 'Home server diagram: trusted devices go through an encrypted tunnel to an isolated server running six sandboxed services. Nothing is open to the internet, the server cannot reach the home network, and an encrypted backup runs every night.' },
+}[lang];
+const cells = L.s.map((lines, i) => ({ lines, x: 318 + (i % 3) * 142, y: 78 + Math.floor(i / 3) * 76 }));
+---
+<svg viewBox="0 0 760 450" role="img" aria-label={L.label} class="h-auto w-full">
+  <defs><marker id="arr-srv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#23476E" /></marker></defs>
+  <Box x={10} y={70} w={170} h={70} lines={L.devices} />
+  <path d="M180 105 L300 105" stroke="#23476E" stroke-width="2.5" fill="none" marker-end="url(#arr-srv)" />
+  <text x="240" y="92" text-anchor="middle" font-size="14" fill="#23476E" font-weight="700" font-family="Atkinson Hyperlegible, sans-serif">{L.tunnel}</text>
+  <text x="240" y="124" text-anchor="middle" font-size="13.5" fill="#23476E" font-family="Atkinson Hyperlegible, sans-serif">{L.roles}</text>
+  <Box x={10} y={240} w={170} h={56} lines={L.internet} tone="oak" />
+  <path d="M180 268 L300 268" stroke="#4E3F2C" stroke-width="2" stroke-dasharray="5 5" fill="none" />
+  <g stroke="#4E3F2C" stroke-width="2.5"><path d="M232 260 L248 276" /><path d="M248 260 L232 276" /></g>
+  <text x="240" y="296" text-anchor="middle" font-size="14" fill="#4E3F2C" font-family="Atkinson Hyperlegible, sans-serif">{L.closed}</text>
+  <rect x="300" y="20" width="446" height="300" rx="4" fill="#3A3F42" stroke="#2F3437" stroke-width="2.5" />
+  <text x="320" y="50" font-size="16" font-weight="700" fill="#F4EBDD" font-family="Zilla Slab, serif">{L.server}</text>
+  {cells.map((c) => <Box x={c.x} y={c.y} w={134} h={62} lines={c.lines} />)}
+  <text x="320" y="252" font-size="14" fill="#F4EBDD" font-family="Atkinson Hyperlegible, sans-serif">{L.note}</text>
+  <Box x={300} y={370} w={210} h={60} lines={L.backup} />
+  <path d="M405 320 L405 366" stroke="#23476E" stroke-width="2.5" marker-end="url(#arr-srv)" />
+  <text x="414" y="348" font-size="14" fill="#23476E" font-family="Atkinson Hyperlegible, sans-serif">{L.nightly}</text>
+  <Box x={536} y={370} w={210} h={60} lines={L.home} tone="oak" />
+  <path d="M641 320 L641 370" stroke="#4E3F2C" stroke-width="2" stroke-dasharray="5 5" />
+  <g stroke="#4E3F2C" stroke-width="2.5"><path d="M633 337 L649 353" /><path d="M649 337 L633 353" /></g>
+  <text x="658" y="349" font-size="14" fill="#4E3F2C" font-family="Atkinson Hyperlegible, sans-serif">{L.noaccess}</text>
+</svg>
