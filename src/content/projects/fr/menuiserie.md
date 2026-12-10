@@ -59,8 +59,8 @@ Il fallait un endroit près de la cheminée pour ranger le bois de chauffage. Le
 ### Le résultat
 
 <figure class="photo-pair">
-<div><img src="/photos/range-buches-avant.jpg" alt="L’emplacement vide à côté de la cheminée, avant le meuble." width="660" height="1200" loading="lazy" /><span>Avant</span></div>
-<div><img src="/photos/range-buches-apres.jpg" alt="Le range-bûches terminé, en sapin verni, avec ses compartiments remplis de bois." width="660" height="1200" loading="lazy" /><span>Après</span></div>
+<div><img src="/photos/range-buches-avant.jpg" alt="L’emplacement vide à côté de la cheminée, avant le meuble." width="750" height="1000" loading="lazy" /><span>Avant</span></div>
+<div><img src="/photos/range-buches-apres.jpg" alt="Le range-bûches terminé, en sapin verni, avec ses compartiments remplis de bois." width="750" height="1000" loading="lazy" /><span>Après</span></div>
 <figcaption>Le meuble suit le manteau de la cheminée et range le bois par taille.</figcaption>
 </figure>
 

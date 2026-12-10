@@ -59,8 +59,8 @@ The firewood needed a place near the fireplace. The piece had to fit a tight spa
 ### The result
 
 <figure class="photo-pair">
-<div><img src="/photos/range-buches-avant.jpg" alt="The empty spot next to the fireplace, before the piece." width="660" height="1200" loading="lazy" /><span>Before</span></div>
-<div><img src="/photos/range-buches-apres.jpg" alt="The finished log store in varnished fir, its compartments filled with wood." width="660" height="1200" loading="lazy" /><span>After</span></div>
+<div><img src="/photos/range-buches-avant.jpg" alt="The empty spot next to the fireplace, before the piece." width="750" height="1000" loading="lazy" /><span>Before</span></div>
+<div><img src="/photos/range-buches-apres.jpg" alt="The finished log store in varnished fir, its compartments filled with wood." width="750" height="1000" loading="lazy" /><span>After</span></div>
 <figcaption>The piece follows the mantelpiece and sorts the wood by size.</figcaption>
 </figure>
 
