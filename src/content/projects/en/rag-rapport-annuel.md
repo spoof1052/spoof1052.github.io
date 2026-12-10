@@ -42,7 +42,7 @@ Before changing any setting, I sorted every failure by cause: the right chunk wa
 
 - I had predicted the gain from 4 to 10 chunks, question by question, before measuring it.
 - The system correctly abstains on all 4 unanswerable questions and never invents an answer.
-- Adding the section title to each chunk raises recall at 4 chunks from 35 to 40 out of 54.
+- Adding the section title to each chunk also helps retrieval: with 4 chunks, the right chunk is found for 40 questions instead of 35. This count covers 54 questions, because the 4 questions with no answer in the report have no right chunk to find.
 
 ## Going further
 

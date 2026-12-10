@@ -42,7 +42,7 @@ Avant de changer le moindre réglage, j'ai classé chaque échec par cause : le
 
 - Le gain de 4 à 10 passages, je l'avais prédit question par question avant de le mesurer.
 - Le système s'abstient correctement sur les 4 questions sans réponse et n'invente jamais.
-- Ajouter le titre de section à chaque passage fait passer le rappel à 4 passages de 35 à 40 sur 54.
+- Ajouter le titre de section à chaque passage aide aussi la recherche : avec 4 passages, le bon passage est retrouvé pour 40 questions au lieu de 35. Ce compte porte sur 54 questions, car les 4 questions sans réponse dans le rapport n’ont pas de bon passage à retrouver.
 
 ## Pour aller plus loin
 
