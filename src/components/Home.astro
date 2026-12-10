@@ -1,0 +1,124 @@
+---
+import { getCollection } from 'astro:content';
+import { t, projectPath, type Lang } from '@/i18n/ui';
+import { about, path, skills, coursework, links } from '@/data/profile';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const tr = t(lang);
+const all = (await getCollection('projects', (p) => p.id.startsWith(`${lang}/`))).sort((a, b) => a.data.order - b.data.order);
+const work = all.filter((p) => p.data.kind === 'data');
+const side = all.filter((p) => p.data.kind === 'perso');
+const slug = (id: string) => id.split('/')[1];
+---
+<main>
+  <!-- Ouverture : une photo plein cadre viendra ici (public/photos/hero.jpg) -->
+  <section class="relative flex min-h-[82vh] flex-col justify-end overflow-hidden bg-slate pb-14 pt-32">
+    <div class="mx-auto w-full max-w-6xl px-6 md:px-14">
+      <h1 class="font-slab text-[clamp(3rem,9vw,7rem)] font-bold leading-[0.95] tracking-[-0.01em] text-ivory">
+        {tr('hero.title').map((line) => <span class="reveal-line">{line}</span>)}
+      </h1>
+      <p class="mt-6 max-w-[38rem] text-lg leading-relaxed text-ivory/90 md:text-xl">{tr('hero.lead')}</p>
+      <div class="mt-8 flex flex-wrap gap-4">
+        <a href="#travaux" class="press inline-flex min-h-11 items-center rounded-sm bg-ivory px-6 py-3 font-bold text-graphite no-underline hover:bg-oak">{tr('hero.cta')}</a>
+        <a href="/cv/CV_Titouan_Conte-Devolx.pdf" class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">{tr('contact.cv')}</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="travaux" class="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] md:px-14">
+    <div>
+      <h2 class="font-slab text-4xl font-bold leading-tight">{tr('work.title')}</h2>
+      <p class="mt-3 max-w-xs text-lg leading-relaxed text-walnut">{tr('work.lead')}</p>
+    </div>
+    <ul class="flex flex-col">
+      {work.map((p) => (
+        <li class="border-b-2 border-graphite first:border-t-2">
+          <a href={projectPath(lang, slug(p.id))} class="group flex flex-col gap-2 py-6 no-underline">
+            <span class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <span class="font-slab text-[1.75rem] font-medium leading-tight group-hover:text-pencil">{p.data.title}</span>
+              <span class="text-base text-walnut">{p.data.period}</span>
+            </span>
+            <span class="text-lg text-graphite/85">{p.data.summary}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="bg-oak-deep">
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] md:px-14">
+      <div>
+        <h2 class="font-slab text-4xl font-bold leading-tight">{tr('side.title')}</h2>
+        <p class="mt-3 max-w-xs text-lg leading-relaxed text-walnut">{tr('side.lead')}</p>
+      </div>
+      <div class="grid gap-6 sm:grid-cols-2">
+        {side.map((p) => (
+          <a href={projectPath(lang, slug(p.id))} class="press group flex flex-col gap-3 rounded-sm bg-ivory p-6 no-underline">
+            <span class="font-slab text-2xl font-medium leading-tight group-hover:text-pencil">{p.data.title}</span>
+            <span class="text-base leading-relaxed text-graphite/85">{p.data.summary}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="a-propos" class="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] md:px-14">
+    <h2 class="font-slab text-4xl font-bold leading-tight">{tr('about.title')}</h2>
+    <div class="flex max-w-[40rem] flex-col gap-5 text-lg leading-relaxed">
+      {about[lang].map((para) => <p>{para}</p>)}
+    </div>
+  </section>
+
+  <section id="parcours" class="mx-auto grid max-w-6xl gap-10 px-6 pb-20 md:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] md:px-14">
+    <h2 class="font-slab text-4xl font-bold leading-tight">{tr('path.title')}</h2>
+    <ol class="flex flex-col">
+      {path[lang].map((s) => (
+        <li class="grid gap-1 border-t-2 border-graphite py-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6">
+          <span class="text-base text-walnut">{s.when}</span>
+          <span>
+            <span class="block font-slab text-xl font-bold">{s.title}</span>
+            <span class="mt-1 block text-lg leading-relaxed">{s.text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="mx-auto grid max-w-6xl gap-10 px-6 pb-20 md:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] md:px-14">
+    <h2 class="font-slab text-4xl font-bold leading-tight">{tr('skills.title')}</h2>
+    <div>
+      <dl class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        {skills[lang].map((s) => (
+          <div>
+            <dt class="font-slab text-xl font-bold">{s.label}</dt>
+            <dd class="mt-1 text-lg leading-relaxed">{s.tools}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="mt-8 text-base text-walnut">{coursework[lang]}</p>
+    </div>
+  </section>
+
+  <section id="contact" class="bg-graphite text-ivory">
+    <div class="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-20 md:px-14">
+      <h2 class="font-slab text-5xl font-bold leading-tight">{tr('contact.title')}</h2>
+      <p class="max-w-[36rem] text-lg leading-relaxed text-ivory/90">{tr('contact.lead')}</p>
+      <div class="flex flex-wrap gap-4">
+        <a href="#contact" data-u={links.emailUser} data-d={links.emailDomain} class="js-mail press inline-flex min-h-11 items-center rounded-sm bg-ivory px-6 py-3 font-bold text-graphite no-underline hover:bg-oak">{tr('contact.email')}</a>
+        <a href={links.linkedin} class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">LinkedIn</a>
+        <a href={links.github} class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">GitHub</a>
+        <a href="/cv/CV_Titouan_Conte-Devolx.pdf" class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">{tr('contact.cv')}</a>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  // L'adresse n'existe pas dans le HTML : elle est assemblée au premier clic.
+  document.querySelectorAll<HTMLAnchorElement>('.js-mail').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.location.href = `mailto:${a.dataset.u}@${a.dataset.d}`;
+    });
+  });
+</script>

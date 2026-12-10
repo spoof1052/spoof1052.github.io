@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "@fontsource/zilla-slab/500.css";
+@import "@fontsource/zilla-slab/700.css";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+
+/* Palette « atelier » : chêne, graphite, ivoire, crayon de menuisier */
+@theme {
+  --color-oak: #D9C3A0;
+  --color-oak-deep: #CDB48C;
+  --color-graphite: #2F3437;
+  --color-slate: #3A3F42;
+  --color-ivory: #F4EBDD;
+  --color-pencil: #23476E;
+  --color-walnut: #4E3F2C;
+  --font-slab: "Zilla Slab", Rockwell, Georgia, serif;
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html { background: var(--color-oak); color: var(--color-graphite); font-family: var(--font-sans); }
+body { margin: 0; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--color-pencil); color: var(--color-ivory); }
+:focus-visible { outline: 3px solid var(--color-pencil); outline-offset: 3px; }
+
+/* Retour au clic : le bouton « s'enfonce » légèrement */
+.press { transition: transform 160ms var(--ease-out); }
+.press:active { transform: scale(0.97); }
+
+/* Le seul moment animé du site : le titre se pose ligne par ligne au chargement */
+.reveal-line { display: block; opacity: 0; transform: translateY(14px); animation: reveal 700ms var(--ease-out) forwards; }
+.reveal-line:nth-child(2) { animation-delay: 90ms; }
+.reveal-line:nth-child(3) { animation-delay: 180ms; }
+@keyframes reveal { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal-line { animation: none; opacity: 1; transform: none; }
+  .press:active { transform: none; }
+}
+
+/* Texte long des fiches projet */
+.prose-atelier h2 { font-family: var(--font-slab); font-weight: 700; font-size: 1.75rem; line-height: 1.15; margin: 2.5rem 0 0.75rem; }
+.prose-atelier p, .prose-atelier li { font-size: 1.125rem; line-height: 1.7; max-width: 34rem; }
+.prose-atelier ul { padding-left: 1.25rem; list-style: square; }
+.prose-atelier a { color: var(--color-pencil); text-underline-offset: 3px; }
+
+@keyframes sheet-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes sheet-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+.prose-atelier > p, .prose-atelier > ul { margin: 0 0 1rem; }
+.prose-atelier > h2:first-child { margin-top: 0; }
+p, li, dd { text-wrap: pretty; }

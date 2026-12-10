@@ -1,0 +1,35 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import { t, homePath, type Lang } from '@/i18n/ui';
+
+interface Props { lang: Lang; entry: CollectionEntry<'projects'> }
+const { lang, entry } = Astro.props;
+const tr = t(lang);
+const { Content } = await render(entry);
+const d = entry.data;
+---
+<main>
+  <section class="bg-slate pb-14 pt-32 text-ivory">
+    <div class="mx-auto max-w-6xl px-6 md:px-14">
+      <a href={`${homePath(lang)}#travaux`} class="text-base text-ivory/90 underline-offset-4 hover:underline">← {tr('project.back')}</a>
+      <h1 class="mt-6 max-w-[22ch] font-slab text-[clamp(2.25rem,5.5vw,4.25rem)] font-bold leading-[1.02]">{d.title}</h1>
+      <p class="mt-4 max-w-[40rem] text-xl leading-relaxed text-ivory/90">{d.summary}</p>
+    </div>
+  </section>
+  <div class="mx-auto grid max-w-6xl gap-12 px-6 py-14 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] md:px-14">
+    <article class="prose-atelier"><Content /></article>
+    <aside class="flex flex-col gap-6 self-start border-t-2 border-graphite pt-5 md:sticky md:top-8">
+      <div>
+        <h2 class="font-slab text-lg font-bold">{tr('project.context')}</h2>
+        <p class="mt-1 text-base leading-relaxed">{d.context}<br />{d.period}</p>
+      </div>
+      <div>
+        <h2 class="font-slab text-lg font-bold">{tr('project.stack')}</h2>
+        <ul class="mt-2 flex flex-wrap gap-2">
+          {d.stack.map((s) => <li class="rounded-sm bg-oak-deep px-2.5 py-1 text-sm">{s}</li>)}
+        </ul>
+      </div>
+      {d.repo && <a href={d.repo} class="press inline-flex min-h-11 items-center justify-center rounded-sm bg-graphite px-5 py-3 font-bold text-ivory no-underline hover:bg-pencil">{tr('project.code')}</a>}
+    </aside>
+  </div>
+</main>

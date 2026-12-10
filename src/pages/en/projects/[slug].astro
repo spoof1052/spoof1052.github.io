@@ -1,0 +1,16 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '@/layouts/Layout.astro';
+import ProjectPage from '@/components/ProjectPage.astro';
+import { projectPath } from '@/i18n/ui';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('projects', (p) => p.id.startsWith('en/'));
+  return entries.map((entry) => ({ params: { slug: entry.id.split('/')[1] }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const slug = entry.id.split('/')[1];
+---
+<Layout lang="en" title={entry.data.title} description={entry.data.summary} switchHref={projectPath('fr', slug)}>
+  <ProjectPage lang="en" entry={entry} />
+</Layout>

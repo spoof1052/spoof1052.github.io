@@ -1,0 +1,47 @@
+---
+import '@/styles/global.css';
+import MobileNav from '@/components/MobileNav';
+import { t, homePath, type Lang } from '@/i18n/ui';
+
+interface Props { lang: Lang; title?: string; description?: string; switchHref: string; dark?: boolean }
+const { lang, title, description, switchHref } = Astro.props;
+const tr = t(lang);
+const home = homePath(lang);
+const items = [
+  { href: `${home}#travaux`, label: tr('nav.work') },
+  { href: `${home}#a-propos`, label: tr('nav.about') },
+  { href: `${home}#parcours`, label: tr('nav.path') },
+  { href: `${home}#contact`, label: tr('nav.contact') },
+];
+const pageTitle = title ? `${title} · Titouan Conte-Devolx` : tr('meta.title');
+const otherLang = lang === 'fr' ? 'en' : 'fr';
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description ?? tr('meta.description')} />
+    <link rel="alternate" hreflang={otherLang} href={new URL(switchHref, Astro.site)} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description ?? tr('meta.description')} />
+  </head>
+  <body class="min-h-screen bg-oak text-graphite">
+    <header class="absolute inset-x-0 top-0 z-30">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-6 md:px-14">
+        <a href={home} class="font-slab text-xl font-bold text-ivory no-underline">Titouan Conte-Devolx</a>
+        <nav class="hidden items-center gap-7 text-base text-ivory md:flex" aria-label="Principal">
+          {items.map((i) => <a href={i.href} class="underline-offset-4 hover:underline">{i.label}</a>)}
+          <a href={switchHref} lang={otherLang} class="underline-offset-4 hover:underline">{tr('nav.switch')}</a>
+        </nav>
+        <MobileNav client:media="(max-width: 767px)" items={items} switchHref={switchHref} switchLabel={tr('nav.switch')} menuLabel={tr('nav.menu')} name="Titouan Conte-Devolx" />
+      </div>
+    </header>
+    <slot />
+    <footer class="mx-auto max-w-6xl px-6 pb-10 pt-6 text-sm text-walnut md:px-14">
+      <p>{tr('footer')}</p>
+    </footer>
+  </body>
+</html>
