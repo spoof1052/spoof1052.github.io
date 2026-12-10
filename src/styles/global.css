@@ -40,6 +40,7 @@ body { margin: 0; -webkit-font-smoothing: antialiased; }
 
 /* Texte long des fiches projet */
 .prose-atelier h2 { font-family: var(--font-slab); font-weight: 700; font-size: 1.75rem; line-height: 1.15; margin: 2.5rem 0 0.75rem; }
+.prose-atelier h3 { font-family: var(--font-slab); font-weight: 700; font-size: 1.3rem; line-height: 1.2; margin: 2rem 0 0.5rem; }
 .prose-atelier p, .prose-atelier li { font-size: 1.125rem; line-height: 1.7; max-width: 34rem; }
 .prose-atelier ul { padding-left: 1.25rem; list-style: square; }
 .prose-atelier a { color: var(--color-pencil); text-underline-offset: 3px; }
