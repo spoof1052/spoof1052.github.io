@@ -42,12 +42,13 @@ const when = (period: string) => {
     <ul class="flex flex-col">
       {work.map((p) => (
         <li class="border-b-2 border-graphite first:border-t-2">
-          <a href={projectPath(lang, slug(p.id))} class="group flex flex-col gap-3 py-6 no-underline sm:grid sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-8">
-            <span class="ruler flex items-baseline gap-3 pb-3 sm:flex-col sm:items-start sm:gap-0 sm:pb-0 sm:pl-4">
-              <span class="whitespace-nowrap font-slab text-xl font-bold leading-none tabular-nums text-pencil sm:text-2xl">{when(p.data.period).year}</span>
-              {when(p.data.period).months && <span class="text-sm leading-snug text-walnut sm:mt-1.5">{when(p.data.period).months}</span>}
+          <a href={projectPath(lang, slug(p.id))} class="group grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4 py-6 no-underline sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-8">
+            <span class="flex items-start gap-2.5 pt-1">
+              <span class="whitespace-nowrap border-l-2 border-pencil pl-2 font-slab text-xl font-bold leading-none tabular-nums text-pencil [transform:rotate(180deg)] [writing-mode:vertical-rl] sm:text-2xl">{when(p.data.period).year}</span>
+              {when(p.data.period).months && <span class="hidden text-sm leading-snug text-walnut sm:inline">{when(p.data.period).months}</span>}
             </span>
             <span class="flex flex-col gap-2">
+              {when(p.data.period).months && <span class="text-sm text-walnut sm:hidden">{when(p.data.period).months}</span>}
               <span class="font-slab text-[1.75rem] font-medium leading-tight group-hover:text-pencil">{p.data.title}</span>
               <span class="text-lg text-graphite/85">{p.data.summary}</span>
             </span>

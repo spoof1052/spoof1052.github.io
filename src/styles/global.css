@@ -64,17 +64,3 @@ p, li, dd { text-wrap: pretty; }
 .prose-atelier .photo-pair img { width: 100%; height: auto; display: block; border-radius: 4px; }
 .prose-atelier .photo-pair span { position: absolute; left: 0.5rem; top: 0.5rem; background: var(--color-ivory, #F4EBDD); color: var(--color-graphite, #2F3437); font-size: 0.85rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 3px; }
 .prose-atelier .photo-pair figcaption { grid-column: 1 / -1; font-size: 0.9rem; color: #4E3F2C; }
-/* Règle de menuisier : graduations sous la date (mobile) ou à sa gauche (écran large) */
-.ruler { position: relative; }
-.ruler::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0.6rem;
-  background:
-    linear-gradient(#2F3437, #2F3437) bottom / 100% 2px no-repeat,
-    repeating-linear-gradient(to right, #2F3437 0 2px, transparent 2px 0.6rem) bottom / 100% 0.35rem no-repeat,
-    repeating-linear-gradient(to right, #2F3437 0 2px, transparent 2px 3rem) bottom / 100% 0.6rem no-repeat; }
-@media (min-width: 640px) {
-  .ruler::before { right: auto; top: 0.1rem; height: auto; width: 0.6rem;
-    background:
-      linear-gradient(#2F3437, #2F3437) left / 2px 100% no-repeat,
-      repeating-linear-gradient(to bottom, #2F3437 0 2px, transparent 2px 0.6rem) left / 0.35rem 100% no-repeat,
-      repeating-linear-gradient(to bottom, #2F3437 0 2px, transparent 2px 3rem) left / 0.6rem 100% no-repeat; }
-}
