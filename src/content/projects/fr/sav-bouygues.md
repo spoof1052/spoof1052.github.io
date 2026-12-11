@@ -5,7 +5,7 @@ period: "Février à août 2025"
 context: "Stage de fin d'études, Bouygues Telecom Entreprises"
 stack: ["Python", "Pandas", "SQL", "Scikit-learn", "Tableau"]
 kind: data
-order: 2
+order: 3
 diagram: sav
 ---
 

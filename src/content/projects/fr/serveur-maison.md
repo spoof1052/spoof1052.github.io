@@ -5,7 +5,7 @@ period: "Octobre à décembre 2026"
 context: "Projet perso"
 stack: ["Linux", "Docker", "VPN", "Chiffrement", "Sauvegardes"]
 kind: perso
-order: 7
+order: 8
 diagram: serveur
 ---
 

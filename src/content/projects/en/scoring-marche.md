@@ -5,7 +5,7 @@ period: "2023 to 2024"
 context: "ESIEE Paris"
 stack: ["Python", "Pandas", "Power BI"]
 kind: data
-order: 5
+order: 6
 ---
 
 ## The problem

@@ -5,7 +5,7 @@ period: "Novembre 2023"
 context: "ESIEE Paris"
 stack: ["Python", "Dash", "R", "Pandas"]
 kind: data
-order: 6
+order: 7
 repo: https://github.com/titxuancdx/dashboard_python_technical_check
 ---
 

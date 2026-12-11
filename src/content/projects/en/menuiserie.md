@@ -5,7 +5,7 @@ period: "November 2026"
 context: "Personal projects, woodworking"
 stack: ["Python", "Parametric design", "Solid fir", "Screw rules"]
 kind: perso
-order: 8
+order: 9
 diagram: bibliotheque
 ---
 
