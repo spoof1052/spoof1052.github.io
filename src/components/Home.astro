@@ -10,6 +10,14 @@ const all = (await getCollection('projects', (p) => p.id.startsWith(`${lang}/`))
 const work = all.filter((p) => p.data.kind === 'data');
 const side = all.filter((p) => p.data.kind === 'perso');
 const slug = (id: string) => id.split('/')[1];
+// Découpe « Février à août 2025 » en année (« 2025 ») et mois (« Février à août »), pour la règle des dates.
+const when = (period: string) => {
+  const years = period.match(/\d{4}/g) ?? [];
+  const first = years[0] ?? '', last = years[years.length - 1] ?? '';
+  const year = first && last && first !== last ? `${first}–${last.slice(2)}` : first;
+  const months = period.replace(/\s*(?:à|to)?\s*\d{4}/g, '').trim();
+  return { year, months: months ? months[0].toUpperCase() + months.slice(1) : '' };
+};
 ---
 <main>
   <!-- Ouverture : une photo plein cadre viendra ici (public/photos/hero.jpg) -->
@@ -34,10 +42,15 @@ const slug = (id: string) => id.split('/')[1];
     <ul class="flex flex-col">
       {work.map((p) => (
         <li class="border-b-2 border-graphite first:border-t-2">
-          <a href={projectPath(lang, slug(p.id))} class="group flex flex-col gap-2 py-6 no-underline">
-            <span class="text-base text-walnut">{p.data.period}</span>
-            <span class="font-slab text-[1.75rem] font-medium leading-tight group-hover:text-pencil">{p.data.title}</span>
-            <span class="text-lg text-graphite/85">{p.data.summary}</span>
+          <a href={projectPath(lang, slug(p.id))} class="group flex flex-col gap-3 py-6 no-underline sm:grid sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-8">
+            <span class="ruler flex items-baseline gap-3 pb-3 sm:flex-col sm:items-start sm:gap-0 sm:pb-0 sm:pl-4">
+              <span class="whitespace-nowrap font-slab text-xl font-bold leading-none tabular-nums text-pencil sm:text-2xl">{when(p.data.period).year}</span>
+              {when(p.data.period).months && <span class="text-sm leading-snug text-walnut sm:mt-1.5">{when(p.data.period).months}</span>}
+            </span>
+            <span class="flex flex-col gap-2">
+              <span class="font-slab text-[1.75rem] font-medium leading-tight group-hover:text-pencil">{p.data.title}</span>
+              <span class="text-lg text-graphite/85">{p.data.summary}</span>
+            </span>
           </a>
         </li>
       ))}
