@@ -35,10 +35,8 @@ const slug = (id: string) => id.split('/')[1];
       {work.map((p) => (
         <li class="border-b-2 border-graphite first:border-t-2">
           <a href={projectPath(lang, slug(p.id))} class="group flex flex-col gap-2 py-6 no-underline">
-            <span class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-              <span class="font-slab text-[1.75rem] font-medium leading-tight group-hover:text-pencil">{p.data.title}</span>
-              <span class="text-base text-walnut">{p.data.period}</span>
-            </span>
+            <span class="text-base text-walnut">{p.data.period}</span>
+            <span class="font-slab text-[1.75rem] font-medium leading-tight group-hover:text-pencil">{p.data.title}</span>
             <span class="text-lg text-graphite/85">{p.data.summary}</span>
           </a>
         </li>
