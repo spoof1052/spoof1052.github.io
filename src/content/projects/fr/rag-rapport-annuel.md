@@ -1,7 +1,7 @@
 ---
 title: "Un RAG mesuré sur un rapport annuel du CAC 40"
 summary: "Retrouver un chiffre précis dans des centaines de pages, sans jamais inventer."
-period: "Décembre 2026"
+period: "Juillet 2026"
 context: "Projet perso, seul, avec Claude comme assistant de code"
 stack: ["Python", "Jupyter", "sentence-transformers", "BM25", "API Claude", "FAISS"]
 kind: data

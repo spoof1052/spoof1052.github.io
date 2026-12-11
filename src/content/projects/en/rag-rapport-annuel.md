@@ -1,7 +1,7 @@
 ---
 title: "A RAG system, measured on a CAC 40 annual report"
 summary: "Finding one precise figure in hundreds of pages, without ever making things up."
-period: "December 2026"
+period: "July 2026"
 context: "Personal project, solo, with Claude as coding assistant"
 stack: ["Python", "Jupyter", "sentence-transformers", "BM25", "API Claude", "FAISS"]
 kind: data
