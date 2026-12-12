@@ -5,7 +5,7 @@ period: "Juillet 2026"
 context: "Projet perso, seul, avec Claude comme assistant de code"
 stack: ["Python", "Jupyter", "sentence-transformers", "BM25", "API Claude", "FAISS"]
 kind: data
-order: 2
+order: 1
 featured: true
 diagram: rag
 ---

@@ -6,7 +6,7 @@ context: "Projet personnel"
 stack: ["Python", "DuckDB", "dbt", "Dagster", "GitHub Actions", "GitHub Pages", "Plotly", "pytest", "ruff"]
 repo: "https://github.com/spoof1052/feux-pipeline"
 kind: data
-order: 1
+order: 2
 diagram: feux
 ---
 
