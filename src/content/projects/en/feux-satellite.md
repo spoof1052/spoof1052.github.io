@@ -5,6 +5,8 @@ period: "December 2026"
 context: "Personal project"
 stack: ["Python", "DuckDB", "dbt", "Dagster", "GitHub Actions", "GitHub Pages", "Plotly", "pytest", "ruff"]
 repo: "https://github.com/spoof1052/feux-pipeline"
+demo: "https://spoof1052.github.io/feux-pipeline/"
+demoLabel: "Open the live dashboard (in French)"
 kind: data
 order: 2
 diagram: feux
