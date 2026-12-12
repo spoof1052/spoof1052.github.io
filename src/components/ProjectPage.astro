@@ -33,7 +33,14 @@ const d = entry.data;
           {d.stack.map((s) => <li class="rounded-sm bg-oak-deep px-2.5 py-1 text-sm">{s}</li>)}
         </ul>
       </div>
-      {d.repo && <a href={d.repo} class="press inline-flex min-h-11 items-center justify-center rounded-sm bg-graphite px-5 py-3 font-bold text-ivory no-underline hover:bg-pencil">{tr('project.code')}</a>}
+      {(d.demo || d.repo) && (
+        <div class="flex flex-col gap-3">
+          {d.demo && <a href={d.demo} class="press inline-flex min-h-11 items-center justify-center rounded-sm bg-graphite px-5 py-3 text-center font-bold text-ivory no-underline hover:bg-pencil">{d.demoLabel ?? tr('project.demo')}</a>}
+          {d.repo && <a href={d.repo} class={d.demo
+            ? 'press inline-flex min-h-11 items-center justify-center rounded-sm border-2 border-graphite px-5 py-3 font-bold text-graphite no-underline hover:bg-oak-deep'
+            : 'press inline-flex min-h-11 items-center justify-center rounded-sm bg-graphite px-5 py-3 font-bold text-ivory no-underline hover:bg-pencil'}>{tr('project.code')}</a>}
+        </div>
+      )}
     </aside>
   </div>
 </main>

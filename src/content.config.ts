@@ -12,6 +12,9 @@ const projects = defineCollection({
     context: z.string(),
     stack: z.array(z.string()),
     repo: z.string().url().optional(),
+    // Lien pour voir le travail en action (démo, tableau de bord, vidéo…), seulement s'il existe vraiment
+    demo: z.string().url().optional(),
+    demoLabel: z.string().optional(),
     kind: z.enum(['data', 'perso']).default('data'),
     order: z.number(),
     featured: z.boolean().default(false),
