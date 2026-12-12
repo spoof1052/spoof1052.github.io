@@ -21,9 +21,7 @@ const figures: Record<string, { caption: string; kind: string; data?: any }[]> =
       : [{ label: 'First run, 4 chunks', value: 38 }, { label: '10 chunks retrieved', value: 47 }, { label: 'Measurement fixed', value: 49, highlight: true }] } },
   ],
   'feux': [
-    { kind: 'pipeline', caption: fr ? 'La chaîne quotidienne. Si un contrôle échoue, la publication de la veille reste en ligne.' : 'The daily chain. If a check fails, the previous day’s publication stays online.', data: { id: 'feux', frame: fr ? 'GitHub Actions, chaque matin, orchestré par Dagster' : 'GitHub Actions, every morning, orchestrated by Dagster', label: fr ? 'Chaîne du pipeline feux : API FIRMS de la NASA, ingestion incrémentale, DuckDB et dbt en trois couches, porte de qualité de 99 contrôles, tableau de bord sur GitHub Pages.' : 'Fire pipeline: NASA FIRMS API, incremental ingestion, DuckDB and dbt in three layers, a 99-check quality gate, dashboard on GitHub Pages.', steps: fr
-      ? [{ lines: ['API FIRMS', 'NASA'] }, { lines: ['Ingestion', 'incrémentale'] }, { lines: ['DuckDB + dbt', '3 couches'] }, { lines: ['Porte qualité', '99 contrôles'], strong: true }, { lines: ['Site public', 'GitHub Pages'] }]
-      : [{ lines: ['FIRMS API', 'NASA'] }, { lines: ['Ingestion', 'incremental'] }, { lines: ['DuckDB + dbt', '3 layers'] }, { lines: ['Quality gate', '99 checks'], strong: true }, { lines: ['Dashboard', 'GitHub Pages'] }] } },
+    { kind: 'image', caption: fr ? 'L’architecture du pipeline, exécuté chaque matin. Si un contrôle échoue, la publication de la veille reste en ligne et une issue d’alerte s’ouvre.' : 'The pipeline architecture, run every morning. If a check fails, the previous day’s publication stays online and an alert issue opens.', data: { src: '/schemas/feux-architecture.png', width: 3520, height: 756, alt: fr ? 'Architecture du pipeline feux : trois sources ouvertes (NASA FIRMS, contours des départements sur data.gouv.fr, registre IREP de 9 526 sites industriels) alimentent une ingestion incrémentale. Dans un job Dagster sur GitHub Actions, DuckDB et dbt passent des données brutes aux couches nettoyée et métier, plus une table d’observabilité. Une porte de qualité de 99 contrôles dbt publie le tableau de bord sur GitHub Pages si tout est vert, ou ouvre une issue d’alerte sinon. La base est restaurée et sauvegardée dans une release GitHub de 4,4 Mo.' : 'Fire pipeline architecture: three open sources (NASA FIRMS, department boundaries from data.gouv.fr, the IREP register of 9,526 industrial sites) feed an incremental ingestion. Inside a Dagster job on GitHub Actions, DuckDB and dbt move raw data to cleaned and business layers, plus an observability table. A quality gate of 99 dbt checks publishes the dashboard to GitHub Pages when everything passes, or opens an alert issue otherwise. The database is restored from and saved to a 4.4 MB GitHub release.' } },
     { kind: 'bars', caption: fr ? 'Mailles-jours par région, du 1er au 10 décembre 2026 : le filtre industriel change le classement.' : 'Cell-days by region, 1 to 10 December 2026: the industrial filter changes the ranking.', data: { max: 63, unit: '', label: fr ? 'Provence-Alpes-Côte d’Azur passe de 63 mailles-jours sans filtre à 7 avec le filtre, derrière l’Occitanie (30) et les Hauts-de-France (8).' : 'Provence-Alpes-Côte d’Azur drops from 63 cell-days without the filter to 7 with it, behind Occitanie (30) and Hauts-de-France (8).', rows: fr
       ? [{ label: 'PACA, sans filtre industriel', value: 63 }, { label: 'Occitanie', value: 30, highlight: true }, { label: 'Hauts-de-France', value: 8 }, { label: 'PACA, avec filtre', value: 7 }]
       : [{ label: 'PACA, no industrial filter', value: 63 }, { label: 'Occitanie', value: 30, highlight: true }, { label: 'Hauts-de-France', value: 8 }, { label: 'PACA, with filter', value: 7 }] } },
@@ -47,6 +45,11 @@ const list = figures[name] ?? [];
     {f.kind === 'bibliotheque' && <Bibliotheque lang={lang} />}
     {f.kind === 'pipeline' && <Pipeline {...f.data} />}
     {f.kind === 'bars' && <Bars {...f.data} />}
+    {f.kind === 'image' && (
+      <a href={f.data.src} class="block overflow-x-auto rounded-sm" title={fr ? 'Ouvrir le schéma en grand' : 'Open the full-size diagram'}>
+        <img src={f.data.src} alt={f.data.alt} width={f.data.width} height={f.data.height} loading="lazy" decoding="async" class="h-auto w-full min-w-[56rem] sm:min-w-0" />
+      </a>
+    )}
     <figcaption class="mt-3 text-sm text-walnut">{f.caption}</figcaption>
   </figure>
 ))}
