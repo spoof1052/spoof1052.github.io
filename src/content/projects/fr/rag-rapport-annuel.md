@@ -8,6 +8,7 @@ kind: data
 order: 2
 featured: true
 diagram: rag
+repo: https://github.com/spoof1052/cours-rag
 ---
 
 ## Le problème
@@ -24,7 +25,7 @@ J'ai appliqué le système au Document d'enregistrement universel 2025 de Bouygu
 4. génération par Claude, avec citation des pages et consigne de s'abstenir sans source ;
 5. et 6. évaluation sur un jeu de questions que j'ai écrit.
 
-Claude a écrit l'essentiel du code. J'ai fixé l'objectif, choisi le document, tout exécuté sur ma machine avec de vraies données et la vraie API, et mené le diagnostic.
+Claude a écrit l'essentiel du code. J'ai fixé l'objectif, choisi le document, tout exécuté sur ma machine avec de vraies données et la vraie API, et mené le diagnostic. Le code est publié sous forme de cours en huit notebooks, que chacun peut refaire.
 
 ## Comment je l'ai évalué
 

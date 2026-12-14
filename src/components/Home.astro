@@ -28,6 +28,7 @@ const when = (period: string) => {
         {tr('hero.title').map((line) => <span class="reveal-line">{line}</span>)}
       </h1>
       <p class="mt-6 max-w-[38rem] text-lg leading-relaxed text-ivory/90 md:text-xl">{tr('hero.lead')}</p>
+      <p class="mt-4 inline-flex items-center gap-2 text-base font-bold text-ivory"><span class="inline-block size-2.5 shrink-0 rounded-full bg-oak" aria-hidden="true"></span>{tr('hero.status')}</p>
       <div class="mt-8 flex flex-wrap gap-4">
         <a href="#travaux" class="press inline-flex min-h-11 items-center rounded-sm bg-ivory px-6 py-3 font-bold text-graphite no-underline hover:bg-oak">{tr('hero.cta')}</a>
         <a href={cvHref} class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">{tr('contact.cv')}</a>

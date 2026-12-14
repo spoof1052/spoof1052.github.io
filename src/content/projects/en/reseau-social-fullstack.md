@@ -16,7 +16,7 @@ The Fullstack Data course asked for a complete application built around data. We
 
 ## What we did
 
-As a team, we built:
+As a team, we built what follows. I took part from start to finish.
 
 - **A FastAPI REST API** for the network's four objects (users, posts, comments, likes), with HTTP Bearer authentication and JWT tokens.
 - **A PostgreSQL database**, with hashed and salted passwords.
