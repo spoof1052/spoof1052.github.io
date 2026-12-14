@@ -1,7 +1,7 @@
 import type { Lang } from '@/i18n/ui';
 
 export const links = {
-  github: 'https://github.com/titxuancdx',
+  github: 'https://github.com/spoof1052',
   linkedin: 'https://www.linkedin.com/in/titouan-conte-devolx-63a275285/',
   // L'adresse est assemblée au clic pour la cacher aux robots.
   emailUser: 'titouan.conte.devolx',
