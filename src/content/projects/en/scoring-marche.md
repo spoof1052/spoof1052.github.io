@@ -1,6 +1,6 @@
 ---
 title: "Scoring a market, showing it in a dashboard"
-summary: "A Power BI decision tool over 50,000+ rows."
+summary: "A Power BI decision tool on more than 100,000 observations and 50 variables."
 period: "2023 to 2024"
 context: "ESIEE Paris"
 stack: ["Python", "Pandas", "Power BI"]
@@ -14,7 +14,7 @@ Help shape client recommendations from raw market data that was hard to read as 
 
 ## What I did
 
-- Cleaned and analysed more than 50,000 rows in Python (Pandas).
+- Cleaned and analysed more than 100,000 observations and 50 variables in Python (Pandas).
 - Built a scoring model to rank items in the market.
 - A multi-view Power BI decision tool, to go from overview to detail.
 
