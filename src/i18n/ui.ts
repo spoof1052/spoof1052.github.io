@@ -4,7 +4,7 @@ export type Lang = keyof typeof languages;
 export const ui = {
   fr: {
     'meta.title': 'Titouan Conte-Devolx · Ingénieur data et IA',
-    'meta.description': "Portfolio de Titouan Conte-Devolx, ingénieur data et IA diplômé d'ESIEE Paris : RAG, machine learning, data engineering.",
+    'meta.description': "Portfolio de Titouan Conte-Devolx, ingénieur data et IA diplômé d'ESIEE Paris : data engineering (dbt, Dagster), machine learning, RAG.",
     'nav.work': 'Travaux',
     'nav.about': 'À propos',
     'nav.path': 'Parcours',
@@ -37,7 +37,7 @@ export const ui = {
   },
   en: {
     'meta.title': 'Titouan Conte-Devolx · Data and AI engineer',
-    'meta.description': 'Portfolio of Titouan Conte-Devolx, data and AI engineer from ESIEE Paris: RAG, machine learning, data engineering.',
+    'meta.description': 'Portfolio of Titouan Conte-Devolx, data and AI engineer from ESIEE Paris: data engineering (dbt, Dagster), machine learning, RAG.',
     'nav.work': 'Work',
     'nav.about': 'About',
     'nav.path': 'Background',
