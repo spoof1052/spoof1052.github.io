@@ -9,6 +9,7 @@ const tr = t(lang);
 const all = (await getCollection('projects', (p) => p.id.startsWith(`${lang}/`))).sort((a, b) => a.data.order - b.data.order);
 const work = all.filter((p) => p.data.kind === 'data');
 const side = all.filter((p) => p.data.kind === 'perso');
+const cvHref = lang === 'fr' ? '/cv/CV_Titouan_Conte-Devolx.pdf' : '/cv/CV_Titouan_Conte-Devolx_EN.pdf';
 const slug = (id: string) => id.split('/')[1];
 // Découpe « Février à août 2025 » en année (« 2025 ») et mois (« Février à août »), pour la règle des dates.
 const when = (period: string) => {
@@ -27,9 +28,10 @@ const when = (period: string) => {
         {tr('hero.title').map((line) => <span class="reveal-line">{line}</span>)}
       </h1>
       <p class="mt-6 max-w-[38rem] text-lg leading-relaxed text-ivory/90 md:text-xl">{tr('hero.lead')}</p>
+      <p class="mt-4 inline-flex items-center gap-2 text-base font-bold text-ivory"><span class="inline-block size-2.5 shrink-0 rounded-full bg-oak" aria-hidden="true"></span>{tr('hero.status')}</p>
       <div class="mt-8 flex flex-wrap gap-4">
         <a href="#travaux" class="press inline-flex min-h-11 items-center rounded-sm bg-ivory px-6 py-3 font-bold text-graphite no-underline hover:bg-oak">{tr('hero.cta')}</a>
-        <a href="/cv/CV_Titouan_Conte-Devolx.pdf" class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">{tr('contact.cv')}</a>
+        <a href={cvHref} class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">{tr('contact.cv')}</a>
       </div>
     </div>
   </section>
@@ -116,21 +118,36 @@ const when = (period: string) => {
     <div class="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-20 md:px-14">
       <h2 class="font-slab text-5xl font-bold leading-tight">{tr('contact.title')}</h2>
       <p class="max-w-[36rem] text-lg leading-relaxed text-ivory/90">{tr('contact.lead')}</p>
+      <p class="flex flex-wrap items-center gap-3 text-xl">
+        <span class="js-addr font-bold" data-u={links.emailUser} data-d={links.emailDomain}>{`${links.emailUser}@${links.emailDomain}`}</span>
+        <button type="button" class="js-copy press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory/60 px-4 py-2 text-base text-ivory hover:bg-ivory/10" data-done={tr('contact.copied')}>{tr('contact.copy')}</button>
+      </p>
       <div class="flex flex-wrap gap-4">
         <a href="#contact" data-u={links.emailUser} data-d={links.emailDomain} class="js-mail press inline-flex min-h-11 items-center rounded-sm bg-ivory px-6 py-3 font-bold text-graphite no-underline hover:bg-oak">{tr('contact.email')}</a>
         <a href={links.linkedin} class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">LinkedIn</a>
         <a href={links.github} class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">GitHub</a>
-        <a href="/cv/CV_Titouan_Conte-Devolx.pdf" class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">{tr('contact.cv')}</a>
+        <a href={cvHref} class="press inline-flex min-h-11 items-center rounded-sm border-2 border-ivory px-6 py-3 font-bold text-ivory no-underline hover:bg-ivory/10">{tr('contact.cv')}</a>
       </div>
     </div>
   </section>
 </main>
 <script>
-  // L'adresse n'existe pas dans le HTML : elle est assemblée au premier clic.
+  // Le lien mailto est assemblé au clic ; l'adresse est aussi affichée en clair juste au-dessus.
   document.querySelectorAll<HTMLAnchorElement>('.js-mail').forEach((a) => {
     a.addEventListener('click', (e) => {
       e.preventDefault();
       window.location.href = `mailto:${a.dataset.u}@${a.dataset.d}`;
+    });
+  });
+  // Bouton « Copier l'adresse » : utile quand aucun logiciel de messagerie n'est configuré.
+  document.querySelectorAll<HTMLButtonElement>('.js-copy').forEach((b) => {
+    const label = b.textContent;
+    b.addEventListener('click', async () => {
+      const el = document.querySelector<HTMLElement>('.js-addr');
+      if (!el) return;
+      await navigator.clipboard.writeText(`${el.dataset.u}@${el.dataset.d}`);
+      b.textContent = b.dataset.done ?? label;
+      setTimeout(() => (b.textContent = label), 2000);
     });
   });
 </script>

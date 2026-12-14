@@ -5,9 +5,10 @@ period: "July 2026"
 context: "Personal project, solo, with Claude as coding assistant"
 stack: ["Python", "Jupyter", "sentence-transformers", "BM25", "API Claude", "FAISS"]
 kind: data
-order: 1
+order: 2
 featured: true
 diagram: rag
+repo: https://github.com/spoof1052/cours-rag
 ---
 
 ## The problem
@@ -24,7 +25,7 @@ I applied the system to Bouygues' 2025 Universal Registration Document, split in
 4. generation by Claude, citing pages and told to abstain without a source;
 5. and 6. evaluation on a question set I wrote.
 
-Claude wrote most of the code. I set the goal, chose the document, ran everything on my machine with real data and the real API, and drove the diagnosis.
+Claude wrote most of the code. I set the goal, chose the document, ran everything on my machine with real data and the real API, and drove the diagnosis. The code is published as an eight-notebook course (in French) that anyone can rerun.
 
 ## How I evaluated it
 

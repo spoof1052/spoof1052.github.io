@@ -16,7 +16,7 @@ Build a real end-to-end data pipeline: fetch data from a public website, store i
 
 ## What we did
 
-As a pair:
+As a pair, and I took part from start to finish:
 
 - **Scraping** film pages from SensCritique with Scrapy.
 - **Storage** in MongoDB, chosen for how easily it handles records of varying shape.

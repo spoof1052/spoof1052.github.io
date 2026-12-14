@@ -16,7 +16,7 @@ Construire un vrai pipeline de données de bout en bout : aller chercher des do
 
 ## Ce que nous avons fait
 
-En binôme :
+En binôme, et j'ai participé au projet du début à la fin :
 
 - **Collecte** des fiches de films de SensCritique avec Scrapy.
 - **Stockage** dans MongoDB, choisi pour sa souplesse avec des fiches de formes variées.

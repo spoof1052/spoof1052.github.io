@@ -16,7 +16,7 @@ Le cours Fullstack Data demandait une application complète autour des données.
 
 ## Ce que nous avons fait
 
-En équipe, nous avons construit :
+En équipe, nous avons construit les éléments ci-dessous. J'ai participé au projet du début à la fin.
 
 - **Une API REST en FastAPI** pour les quatre objets du réseau (utilisateurs, publications, commentaires, likes), avec authentification HTTP Bearer et jetons JWT.
 - **Une base PostgreSQL**, avec des mots de passe hachés et salés.
