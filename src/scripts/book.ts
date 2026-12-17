@@ -277,7 +277,7 @@ pages.push({
       c.fillStyle = '#D9CDB6'; c.fillRect(PAD, y, PW - PAD * 2, 3);
       txt(c, s.when, PAD, y + 44 * k, 25 * k, 700, PENCIL);
       let yy = wrap(c, s.title, PAD, y + 90 * k, PW - PAD * 2, 34 * k, 700, 1.15, GRA, SLAB);
-      yy = wrap(c, s.text, PAD, yy + 2, PW - PAD * 2, 27 * k, 400, 1.38, 'rgba(47,52,55,.82)');
+      yy = wrap(c, s.text, PAD, yy + 2, PW - PAD * 2, 29 * k, 400, 1.36, '#3A3F42');
       y = yy + 8 * k;
     }
     num(c, side, numbered.get('path')!); return y;
@@ -289,7 +289,7 @@ pages.push({
     for (const s of D.skills) {
       c.fillStyle = '#D9CDB6'; c.fillRect(PAD, y, PW - PAD * 2, 3);
       let yy = wrap(c, s.label, PAD, y + 46 * k, PW - PAD * 2, 30 * k, 700, 1.15, GRA, SLAB);
-      y = wrap(c, s.tools, PAD, yy + 2, PW - PAD * 2, 25 * k, 400, 1.36, 'rgba(47,52,55,.82)') + 6 * k;
+      y = wrap(c, s.tools, PAD, yy + 2, PW - PAD * 2, 27 * k, 400, 1.34, '#3A3F42') + 6 * k;
     }
     y = wrap(c, D.coursework, PAD, y + 34 * k, PW - PAD * 2, 24 * k, 400, 1.35, WALNUT);
     num(c, side, numbered.get('skills')!); return y;
@@ -491,7 +491,7 @@ function blocks() {
 const mq = matchMedia('(max-width:700px)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 let cur = 0, side: 'left' | 'right' = 'right';
-const POSES: Record<string, number[]> = { closed: [-.5, -.42, -.5, -.07], center: [0, -.4, 0, 0], right: [-.5, -.42, 0, 0], left: [.5, -.42, 0, 0], back: [.5, -.42, .5, .07] };
+const POSES: Record<string, number[]> = { closed: [-.5, -.42, -.5, -.07], center: [0, -.12, 0, 0], right: [-.5, -.12, 0, 0], left: [.5, -.12, 0, 0], back: [.5, -.42, .5, .07] };
 const pz = { ox: -.5, rx: -.42, ry: -.5, rz: -.07 };
 function poseName() { if (cur === 0) return 'closed'; if (cur === n) return 'back'; return mq.matches ? side : 'center' }
 function fit() {
