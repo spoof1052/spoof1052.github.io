@@ -32,6 +32,15 @@ npm run build    # génère dist/
 4. Fais la même chose en anglais dans `src/content/projects/en/`, **avec le même nom de fichier**.
 5. Pousse sur `main` : le site se met à jour tout seul en une minute environ.
 
+## La page d'accueil en livre 3D
+
+La page d'accueil (`/` et `/en/`) est un livre qu'on feuillette : couverture, sommaire, à propos, une page par projet, parcours, compétences et contact. Il se remplit tout seul à partir des projets Markdown et de `src/data/profile.ts` : un nouveau projet ajoute une page.
+
+- Le moteur du livre (three.js) et le dessin des pages : `src/scripts/book.ts`. Chaque projet a une illustration dessinée dans `ART`, rangée par nom de fichier ; un projet sans illustration reçoit un motif par défaut.
+- La page qui l'accueille : `src/components/Book.astro`. Les textes propres au livre (marque-pages, boutons) sont dans `bookText`, dans `src/i18n/ui.ts`.
+- L'ancienne page d'accueil reste disponible en version texte : `/classique/` et `/en/classic/`. Le livre y renvoie si l'appareil ne sait pas afficher la 3D.
+- Liens directs vers une page du livre : `/#travaux`, `/#a-propos`, `/#parcours`, `/#competences`, `/#contact`, ou `/#<nom-du-projet>` (par exemple `/#menuiserie`).
+
 ## Où sont les autres textes
 
 - Titres, boutons, menus : `src/i18n/ui.ts`

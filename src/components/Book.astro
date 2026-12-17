@@ -1,0 +1,120 @@
+---
+// Page d'accueil en forme de livre 3D. Le contenu vient des mêmes sources que la version texte
+// (projets en Markdown, src/data/profile.ts, src/i18n/ui.ts) : rien à ressaisir ici.
+import '@/styles/global.css';
+import { getCollection } from 'astro:content';
+import { t, bookText, projectPath, classicPath, type Lang } from '@/i18n/ui';
+import { about, path, skills, coursework, links } from '@/data/profile';
+
+interface Props { lang: Lang; switchHref: string }
+const { lang, switchHref } = Astro.props;
+const tr = t(lang);
+const bt = bookText[lang];
+const otherLang = lang === 'fr' ? 'en' : 'fr';
+const all = (await getCollection('projects', (p) => p.id.startsWith(`${lang}/`))).sort((a, b) => a.data.order - b.data.order);
+const ordered = [...all.filter((p) => p.data.kind === 'data'), ...all.filter((p) => p.data.kind === 'perso')];
+const cvHref = lang === 'fr' ? '/cv/CV_Titouan_Conte-Devolx.pdf' : '/cv/CV_Titouan_Conte-Devolx_EN.pdf';
+const projects = ordered.map((p) => {
+  const slug = p.id.split('/')[1];
+  const { title, summary, period, context, stack, repo, demo, kind } = p.data;
+  return { slug, title, summary, period, context, stack, repo, demo, kind, href: projectPath(lang, slug) };
+});
+const data = {
+  lang,
+  name: 'Titouan Conte-Devolx',
+  t: bt,
+  hero: { title: [...tr('hero.title')], lead: tr('hero.lead'), status: tr('hero.status') },
+  about: about[lang],
+  projects,
+  path: path[lang],
+  skills: skills[lang],
+  coursework: coursework[lang],
+  contact: { lead: tr('contact.lead'), user: links.emailUser, domain: links.emailDomain, linkedin: links.linkedin, github: links.github, cv: cvHref },
+  classicHref: classicPath(lang),
+};
+const title = tr('meta.title');
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={tr('meta.description')} />
+    <link rel="alternate" hreflang={otherLang} href={new URL(switchHref, Astro.site)} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={tr('meta.description')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_GB'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <noscript><meta http-equiv="refresh" content={`0; url=${classicPath(lang)}`} /></noscript>
+  </head>
+  <body class="book-body">
+    <header class="book-head">
+      <a href={lang === 'fr' ? '/' : '/en/'} class="font-slab text-xl font-bold no-underline">Titouan Conte-Devolx</a>
+      <nav aria-label={lang === 'fr' ? 'Principal' : 'Main'}>
+        <a href={classicPath(lang)}><span class="long">{bt.classic}</span><span class="short">{lang === 'fr' ? 'Texte' : 'Text'}</span></a>
+        <a href={cvHref}>CV</a>
+        <a href={switchHref} lang={otherLang}>{otherLang.toUpperCase()}</a>
+      </nav>
+    </header>
+
+    <main class="stage" id="stage" aria-label={bt.stage}>
+      <p class="load" id="load">{bt.loading}</p>
+    </main>
+
+    <div class="ctrl">
+      <button id="prev" type="button" aria-label={bt.prev}>←</button>
+      <span id="label" aria-live="polite">{bt.open}</span>
+      <button id="next" type="button" aria-label={bt.next}>→</button>
+    </div>
+    <nav class="links" id="links" aria-label={lang === 'fr' ? 'Liens de la page' : 'Links on this page'}></nav>
+    <p class="hint">{bt.hint}</p>
+
+    <!-- Le texte du livre, lisible par les lecteurs d'écran et les moteurs de recherche -->
+    <div class="sr-only">
+      <h1>Titouan Conte-Devolx · {tr('hero.title').join(' ')}</h1>
+      <p>{tr('hero.lead')} {tr('hero.status')}</p>
+      <h2>{tr('about.title')}</h2>
+      {about[lang].map((p) => <p>{p}</p>)}
+      <h2>{tr('work.title')}</h2>
+      <ul>{projects.map((p) => <li><a href={p.href} tabindex="-1">{p.title}</a> : {p.summary}</li>)}</ul>
+      <h2>{tr('path.title')}</h2>
+      <ul>{path[lang].map((s) => <li>{s.when}, {s.title} : {s.text}</li>)}</ul>
+      <h2>{tr('skills.title')}</h2>
+      <ul>{skills[lang].map((s) => <li>{s.label} : {s.tools}</li>)}</ul>
+      <h2>{tr('contact.title')}</h2>
+      <p>{tr('contact.lead')}</p>
+    </div>
+
+    <script type="application/json" id="book-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+    <script>import '@/scripts/book';</script>
+
+    <style is:global>
+      .book-body { margin: 0; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; background: radial-gradient(120% 90% at 50% 40%, #E2CFAF 0%, var(--color-oak) 55%, #C8AE86 100%); color: var(--color-graphite); }
+      .book-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px clamp(16px, 4vw, 40px); }
+      .book-head nav { display: flex; gap: clamp(12px, 2.5vw, 26px); font-size: 16px; }
+      .book-head nav a, .links a { color: inherit; text-underline-offset: 4px; }
+      .book-head .short { display: none; }
+      @media (max-width: 700px) { .book-head .short { display: inline; } }
+      .book-head nav a:not(:hover) { text-decoration: none; }
+      .stage { flex: 1; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; min-height: 0; }
+      .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .load { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; opacity: .8; margin: 0; }
+      .ctrl { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 6px 16px 4px; }
+      .ctrl button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--color-graphite); color: var(--color-ivory); font-size: 21px; font-weight: 700; cursor: pointer; display: grid; place-items: center; transition: transform 160ms var(--ease-out); }
+      .ctrl button:active { transform: scale(.94); }
+      .ctrl button:disabled { opacity: .3; cursor: default; }
+      .ctrl span { min-width: 15em; max-width: 60vw; text-align: center; font-weight: 700; font-size: 15px; }
+      .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px; min-height: 26px; padding: 2px 16px; font-size: 15px; }
+      .links span { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+      .hint { text-align: center; font-size: 13px; color: var(--color-walnut); margin: 2px 0 10px; padding: 0 16px; }
+      @media (max-width: 700px) { .book-head { padding: 10px 14px; } .book-head > a { font-size: 17px; } .book-head nav { font-size: 14px; gap: 12px; } .book-head nav a { white-space: nowrap; } .book-head .long { display: none; } .ctrl span { min-width: 0; flex: 1; } .hint { display: none; } }
+    </style>
+  </body>
+</html>

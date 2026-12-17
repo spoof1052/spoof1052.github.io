@@ -77,3 +77,31 @@ export function t(lang: Lang) {
 export const projectPath = (lang: Lang, slug: string) =>
   lang === 'fr' ? `/projets/${slug}/` : `/en/projects/${slug}/`;
 export const homePath = (lang: Lang) => (lang === 'fr' ? '/' : '/en/');
+
+// Textes du livre 3D de la page d'accueil
+export const bookText = {
+  fr: {
+    cover: 'Couverture', coverKicker: 'Portfolio · Data et IA', coverRole: "Ingénieur data et IA, diplômé d'ESIEE Paris.",
+    open: 'Clique ou glisse pour ouvrir le livre', toc: 'Sommaire', about: 'À propos', work: "Sur l'établi", side: 'À côté de la data',
+    projectShort: 'Projet', path: 'Parcours', skills: 'Compétences', cvKicker: 'CV', contact: 'Contact', contactTitle: 'On en parle ?',
+    read: 'Lire la fiche', code: 'Code', demo: 'Démo', email: 'M’écrire', cv: 'CV (PDF)', notes: 'Notes', end: 'Fin',
+    thanks: "Merci d'avoir feuilleté.", tabWork: 'Projets', tabSide: 'Perso', tabCv: 'CV', tabContact: 'Contact',
+    classic: 'Version texte', classicNote: 'Tout le portfolio existe aussi en version texte, plus simple à lire sur petit écran →',
+    prev: 'Page précédente', next: 'Page suivante', loading: 'Ouverture du livre…',
+    hint: 'Glisse les pages, clique sur un marque-page ou utilise les flèches du clavier.',
+    stage: 'Portfolio en forme de livre : flèches gauche et droite pour tourner les pages',
+  },
+  en: {
+    cover: 'Cover', coverKicker: 'Portfolio · Data and AI', coverRole: 'Data and AI engineer, ESIEE Paris graduate.',
+    open: 'Click or drag to open the book', toc: 'Contents', about: 'About', work: 'On the workbench', side: 'Beside the data',
+    projectShort: 'Project', path: 'Background', skills: 'Skills', cvKicker: 'CV', contact: 'Contact', contactTitle: "Let's talk",
+    read: 'Read more', code: 'Code', demo: 'Demo', email: 'Email me', cv: 'CV (PDF)', notes: 'Notes', end: 'The end',
+    thanks: 'Thanks for reading.', tabWork: 'Work', tabSide: 'Side', tabCv: 'CV', tabContact: 'Contact',
+    classic: 'Text version', classicNote: 'The whole portfolio also exists as a plain text page, easier to read on a small screen →',
+    prev: 'Previous page', next: 'Next page', loading: 'Opening the book…',
+    hint: 'Drag the pages, click a bookmark or use the arrow keys.',
+    stage: 'Portfolio shaped like a book: left and right arrow keys turn the pages',
+  },
+} as const;
+
+export const classicPath = (lang: Lang) => (lang === 'fr' ? '/classique/' : '/en/classic/');
