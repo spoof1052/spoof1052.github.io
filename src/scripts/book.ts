@@ -167,6 +167,20 @@ const ART: Record<string, (c: Ctx, w: number, h: number) => void> = {
     c.fillStyle = OAK; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 7; i++) { c.fillStyle = i % 2 ? OAKD : '#C9AA78'; c.fillRect(0, i * h / 7, w, h / 7 - 6) }
   },
+  // Un manche vu de face : les notes de la pentatonique de la mineur, cases 4 à 17, les la en couleur
+  'cours-guitare'(c, w, h) {
+    c.fillStyle = SLATE; c.fillRect(0, 0, w, h);
+    const x0 = 40, cw = (w - 80) / 14, y0 = h * .2, sg = (h * .62) / 5;
+    c.fillStyle = WALNUT; c.fillRect(x0, y0 - 26, cw * 14, sg * 5 + 52);
+    c.fillStyle = 'rgba(244,235,221,.25)';
+    [5, 7, 9, 15, 17].forEach((f) => { c.beginPath(); c.arc(x0 + (f - 3.5) * cw, y0 + sg * 2.5, 9, 0, 7); c.fill() });
+    for (let n = 0; n <= 14; n++) { c.fillStyle = n === 9 ? IVORY : 'rgba(244,235,221,.55)'; c.fillRect(x0 + n * cw - (n === 9 ? 3 : 1.5), y0 - 26, n === 9 ? 6 : 3, sg * 5 + 52) }
+    const open = [4, 11, 7, 2, 9, 4], pent = [9, 0, 2, 4, 7];
+    open.forEach((o, i) => {
+      const y = y0 + i * sg; c.fillStyle = OAKD; c.fillRect(x0, y - 1 - i * .5, cw * 14, 2 + i);
+      for (let f = 4; f <= 17; f++) { const n = (o + f) % 12; if (!pent.includes(n)) continue; c.fillStyle = n === 9 ? '#E07B39' : IVORY; c.beginPath(); c.arc(x0 + (f - 3.5) * cw, y, 17, 0, 7); c.fill() }
+    });
+  },
 };
 function genericArt(c: Ctx, w: number, h: number, i: number) {
   c.fillStyle = [SLATE, PENCIL, OAKD, GRA][i % 4]; c.fillRect(0, 0, w, h);
