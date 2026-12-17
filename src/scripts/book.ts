@@ -355,12 +355,16 @@ const firstSide = D.projects.find((p) => p.kind === 'perso');
 const CW = matchMedia('(max-width:700px)').matches ? 768 : 1024, CH = Math.round((PH + BAND) * CW / PW);
 const regions: Region[][] = [];
 // Le canvas peut être en basse (CW) ou haute définition (pages visibles) : l'échelle suit sa largeur.
-function paint(i: number, side: number, cv: HTMLCanvasElement) {
-  const c = cv.getContext('2d')!; const page = pages[i * 2 + side];
-  const CW = cv.width, CH = cv.height, K = CW / PW;
+// Sans `base`, on dessine dans le canvas `cv` (texture). Avec `base`, on dessine directement sur un autre
+// contexte (le calque net), `base` envoyant le repère de la page (PW × PH+BAND) vers les pixels de l'écran.
+function paint(i: number, side: number, cv: HTMLCanvasElement | null, base?: { c: Ctx; m: DOMMatrix }) {
+  const c = base ? base.c : cv!.getContext('2d')!; const page = pages[i * 2 + side];
+  const CW = base ? PW : cv!.width, CH = base ? PH + BAND : cv!.height, K = CW / PW;
+  const setT = (a: number, b: number, cc: number, d: number, e: number, f: number) =>
+    base ? c.setTransform(base.m.multiply(new DOMMatrix([a, b, cc, d, e, f]))) : c.setTransform(a, b, cc, d, e, f);
   for (const k of [1, .95, .9, .85, .8, .75, .7, .65]) {
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, CW, CH);
-    if (side) c.setTransform(-K, 0, 0, K, CW, 0); else c.setTransform(K, 0, 0, K, 0, 0);
+    setT(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, CW, CH);
+    if (side) setT(-K, 0, 0, K, CW, 0); else setT(K, 0, 0, K, 0, 0);
     const mk = MARKS[i];
     if (mk) {
       const lx = (side ? 1 - mk.x - TABW : mk.x) * PW, w = TABW * PW; c.fillStyle = mk.col; rr(c, lx, 10, w, BAND + 20, [22, 22, 0, 0]); c.fill();
@@ -421,7 +425,7 @@ const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf1e8d8, emissive: 0x9a
 const blockR = new THREE.Mesh(new THREE.BoxGeometry(1, H, 1), edgeMat), blockL = blockR.clone();
 blockR.position.x = .5; blockL.position.x = -.5;
 for (const b of [blockR, blockL]) { b.castShadow = b.receiveShadow = true; inner.add(b) }
-function repaint() { sheets.forEach((s, i) => { paint(i, 0, s.cvs[0]); paint(i, 1, s.cvs[1]); s.T[0].needsUpdate = s.T[1].needsUpdate = true }); hiKey = ''; sharpen() }
+function repaint() { sheets.forEach((s, i) => { paint(i, 0, s.cvs[0]); paint(i, 1, s.cvs[1]); s.T[0].needsUpdate = s.T[1].needsUpdate = true }); hiKey = ''; sharpen(); paintGen++ }
 
 /* ---------- pages visibles en haute définition ----------
    Toutes les feuilles ont une texture légère (CW). Les pages ouvertes à l'écran sont redessinées
@@ -491,7 +495,7 @@ function blocks() {
 const mq = matchMedia('(max-width:700px)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 let cur = 0, side: 'left' | 'right' = 'right';
-const POSES: Record<string, number[]> = { closed: [-.5, -.42, -.5, -.07], center: [0, -.12, 0, 0], right: [-.5, -.12, 0, 0], left: [.5, -.12, 0, 0], back: [.5, -.42, .5, .07] };
+const POSES: Record<string, number[]> = { closed: [-.5, -.42, -.5, -.07], center: [0, 0, 0, 0], right: [-.5, 0, 0, 0], left: [.5, 0, 0, 0], back: [.5, -.42, .5, .07] };
 const pz = { ox: -.5, rx: -.42, ry: -.5, rz: -.07 };
 function poseName() { if (cur === 0) return 'closed'; if (cur === n) return 'back'; return mq.matches ? side : 'center' }
 function fit() {
@@ -500,7 +504,59 @@ function fit() {
   camera.userData.d = Math.max(needH / t, needW / (t * camera.aspect)) + .08; camera.updateProjectionMatrix();
   if (sheets.length) sharpen();
 }
-camera.userData.d = 5; camera.position.set(0, -.2, 5);
+camera.userData.d = 5; camera.position.set(0, 0, 5);
+
+/* ---------- calque net ----------
+   Une texture 3D est toujours ré-échantillonnée, donc un peu floue. Quand le livre est ouvert et immobile,
+   les pages visibles sont à plat et face à la caméra : on les redessine alors dans un canvas 2D posé
+   par-dessus, à la résolution réelle de l'écran. Le texte y est aussi net que du texte HTML.
+   Dès qu'une page bouge, le calque disparaît et la 3D reprend la main. */
+const ov = document.createElement('canvas'); ov.className = 'crisp'; ov.setAttribute('aria-hidden', 'true');
+ov.style.pointerEvents = 'none'; ov.style.visibility = 'hidden'; stage.appendChild(ov);
+const ovc = ov.getContext('2d')!, mask = document.createElement('canvas');
+let ovKey = '', paintGen = 0;
+function crisp() {
+  const still = !drag && cur > 0 && cur < n && Pp.every((p, i) => p === Tg[i] && V[i] === 0 && S[i] === Math.sign(S[i]) && G[i] === 0)
+    && camera.position.z === camera.userData.d && pz.rx === 0 && pz.ry === 0 && pz.rz === 0;
+  if (!still) { if (ovKey) { ov.style.visibility = 'hidden'; ovKey = '' } return }
+  const r = stage.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  const OW = Math.round(r.width * dpr), OH = Math.round(r.height * dpr);
+  if (!OW || !OH) return;
+  // coins de chaque page visible, projetés en pixels du calque
+  const v = new THREE.Vector3(), gl = renderer.domElement;
+  const proj = (m: THREE.Mesh, idx: number, W: number, Hh: number) => {
+    const a = (m.geometry as THREE.PlaneGeometry).attributes.position; v.fromBufferAttribute(a, idx); m.localToWorld(v); v.project(camera);
+    return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh];
+  };
+  const quads = visible().map((pi) => {
+    const i = pi % 2 ? (pi - 1) / 2 : pi / 2, sd = pi % 2, m = sd ? sheets[i].mB : sheets[i].mF;
+    return { i, sd, m, q: [0, COLS, ROWS * (COLS + 1)].map((idx) => proj(m, idx, OW, OH)) };
+  });
+  const key = `${OW}x${OH}|${paintGen}|` + quads.map((x) => `${x.i}.${x.sd}:` + x.q.flat().map((n) => n.toFixed(2)).join(',')).join('|');
+  if (key === ovKey) return; ovKey = key;
+  // teinte de la lumière : couleur du papier rendu par la 3D / couleur du papier dessiné
+  const g = renderer.getContext(), px = new Uint8Array(4), tint = [0, 0, 0];
+  const pc = [0xF7, 0xF1, 0xE6]; let nS = 0;
+  for (const { q } of quads) {
+    // bas de page, au milieu : toujours du papier nu
+    const [x0, y0] = q[0], [x1, y1] = q[1], [x2, y2] = q[2], u = .5, w = (BAND + PH - 45) / (PH + BAND);
+    const sx = (x0 + (x1 - x0) * u + (x2 - x0) * w) / OW * gl.width, sy = (y0 + (y1 - y0) * u + (y2 - y0) * w) / OH * gl.height;
+    g.readPixels(Math.round(sx), gl.height - 1 - Math.round(sy), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px);
+    for (let ch = 0; ch < 3; ch++) tint[ch] += Math.min(1, px[ch] / pc[ch]); nS++;
+  }
+  const tc = `rgb(${tint.map((t) => Math.round(t / nS * 255)).join(',')})`;
+  if (ov.width !== OW || ov.height !== OH) { ov.width = OW; ov.height = OH; mask.width = OW; mask.height = OH }
+  ovc.setTransform(1, 0, 0, 1, 0, 0); ovc.clearRect(0, 0, OW, OH);
+  for (const { i, sd, q } of quads) {
+    const [[x0, y0], [x1, y1], [x2, y2]] = q, W = PW, Hc = PH + BAND;
+    paint(i, sd, null, { c: ovc, m: new DOMMatrix([(x1 - x0) / W, (y1 - y0) / W, (x2 - x0) / Hc, (y2 - y0) / Hc, x0, y0]) });
+  }
+  // applique la teinte sans toucher à la transparence (onglets, coins arrondis)
+  const mc = mask.getContext('2d')!; mc.clearRect(0, 0, OW, OH); mc.drawImage(ov, 0, 0);
+  ovc.setTransform(1, 0, 0, 1, 0, 0); ovc.globalCompositeOperation = 'multiply'; ovc.fillStyle = tc; ovc.fillRect(0, 0, OW, OH);
+  ovc.globalCompositeOperation = 'destination-in'; ovc.drawImage(mask, 0, 0); ovc.globalCompositeOperation = 'source-over';
+  ov.style.visibility = 'visible';
+}
 
 /* ---------- physique ---------- */
 let last = 0; const t0 = performance.now();
@@ -513,9 +569,14 @@ function frame(ts: number) {
   blocks();
   const tg = POSES[poseName()], k = reduce.matches ? 1 : Math.min(1, real * 3.2), fl = (cur === 0 || cur === n) && !reduce.matches ? Math.sin((ts - t0) / 900) * .035 : 0;
   pz.ox += (tg[0] - pz.ox) * k; pz.rx += (tg[1] - pz.rx) * k; pz.ry += (tg[2] + fl - pz.ry) * k; pz.rz += (tg[3] - pz.rz) * k;
+  // presque arrivé : on se cale exactement sur la pose, pour que le calque net puisse s'afficher
+  if (!fl && Math.abs(tg[0] - pz.ox) + Math.abs(tg[1] - pz.rx) + Math.abs(tg[2] - pz.ry) + Math.abs(tg[3] - pz.rz) < .002) { pz.ox = tg[0]; pz.rx = tg[1]; pz.ry = tg[2]; pz.rz = tg[3] }
   inner.position.x = pz.ox; pose.rotation.set(pz.rx, pz.ry, pz.rz);
-  const d = camera.userData.d; camera.position.z += (d - camera.position.z) * k; camera.position.y = -.15; camera.lookAt(0, 0, 0);
+  const d = camera.userData.d; camera.position.z += (d - camera.position.z) * k; if (Math.abs(d - camera.position.z) < .002) camera.position.z = d;
+  // caméra droite (axe parallèle à la table) : une page à plat s'affiche en rectangle exact
+  camera.position.y = 0; camera.lookAt(0, 0, 0);
   renderer.render(scene, camera);
+  crisp();
   requestAnimationFrame(frame);
 }
 function physics(dt: number) {
