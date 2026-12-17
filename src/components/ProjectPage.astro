@@ -8,11 +8,12 @@ const { lang, entry } = Astro.props;
 const tr = t(lang);
 const { Content } = await render(entry);
 const d = entry.data;
+const slug = entry.id.split('/')[1];
 ---
 <main>
   <section class="bg-slate pb-14 pt-32 text-ivory">
     <div class="mx-auto max-w-6xl px-6 md:px-14">
-      <a href={`${homePath(lang)}#travaux`} class="text-base text-ivory/90 underline-offset-4 hover:underline">← {tr('project.back')}</a>
+      <a href={`${homePath(lang)}#${slug}`} class="text-base text-ivory/90 underline-offset-4 hover:underline">← {tr('project.back')}</a>
       <h1 class="mt-6 max-w-[22ch] font-slab text-[clamp(2.25rem,5.5vw,4.25rem)] font-bold leading-[1.02]">{d.title}</h1>
       <p class="mt-4 max-w-[40rem] text-xl leading-relaxed text-ivory/90">{d.summary}</p>
     </div>

@@ -3,15 +3,17 @@ import '@/styles/global.css';
 import MobileNav from '@/components/MobileNav';
 import { t, homePath, type Lang } from '@/i18n/ui';
 
-interface Props { lang: Lang; title?: string; description?: string; switchHref: string; dark?: boolean }
-const { lang, title, description, switchHref } = Astro.props;
+interface Props { lang: Lang; title?: string; description?: string; switchHref: string; dark?: boolean; anchorBase?: string }
+const { lang, title, description, switchHref, anchorBase } = Astro.props;
 const tr = t(lang);
 const home = homePath(lang);
+// Sur la version texte, les liens du menu restent dans la page ; ailleurs, ils ouvrent le livre à la bonne page.
+const base = anchorBase ?? home;
 const items = [
-  { href: `${home}#travaux`, label: tr('nav.work') },
-  { href: `${home}#a-propos`, label: tr('nav.about') },
-  { href: `${home}#parcours`, label: tr('nav.path') },
-  { href: `${home}#contact`, label: tr('nav.contact') },
+  { href: `${base}#travaux`, label: tr('nav.work') },
+  { href: `${base}#a-propos`, label: tr('nav.about') },
+  { href: `${base}#parcours`, label: tr('nav.path') },
+  { href: `${base}#contact`, label: tr('nav.contact') },
 ];
 const pageTitle = title ? `${title} · Titouan Conte-Devolx` : tr('meta.title');
 const otherLang = lang === 'fr' ? 'en' : 'fr';
