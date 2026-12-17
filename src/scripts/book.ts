@@ -388,7 +388,8 @@ const small = matchMedia('(max-width:700px)').matches;
 // puis le navigateur la réduit. Le texte des pages, ré-échantillonné par la carte graphique, en ressort bien plus net.
 renderer.setPixelRatio(Math.min(devicePixelRatio * 2, 3)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, .1, 60);
+const FOV = 22, EXTRA = .2; // champ vertical de la scène visible ; débord du canvas (part de la hauteur, en haut et en bas)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, .1, 60);
 scene.add(new THREE.HemisphereLight(0xffffff, 0xb09070, 1.9));
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-1.8, 2.4, 4.2); sun.castShadow = true;
 sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: .5, far: 12 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .015;
@@ -497,9 +498,14 @@ const POSES: Record<string, number[]> = { closed: [-.5, -.42, -.5, -.07], center
 const pz = { ox: -.5, rx: -.42, ry: -.5, rz: -.07 };
 function poseName() { if (cur === 0) return 'closed'; if (cur === n) return 'back'; return mq.matches ? side : 'center' }
 function fit() {
-  const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
-  const needW = mq.matches ? .54 : (cur === 0 || cur === n) ? .64 : 1.06, needH = mq.matches ? .8 : .84, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  camera.userData.d = Math.max(needH / t, needW / (t * camera.aspect)) + .08; camera.updateProjectionMatrix();
+  // Le canvas déborde de la scène en haut et en bas (EXTRA) : une page qui se soulève vers la caméra
+  // grossit et sortirait sinon du cadre. La caméra est cadrée sur la scène seule, comme avant.
+  const w = stage.clientWidth, h = stage.clientHeight, ex = Math.round(h * EXTRA), H2 = h + 2 * ex;
+  const cv = renderer.domElement; cv.style.top = -ex + 'px'; cv.style.height = H2 + 'px';
+  renderer.setSize(w, H2, false); camera.aspect = w / H2;
+  const needW = mq.matches ? .54 : (cur === 0 || cur === n) ? .64 : 1.06, needH = mq.matches ? .8 : .84, t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  camera.userData.d = Math.max(needH / t, needW / (t * w / h)) + .08;
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(t * H2 / h)); camera.updateProjectionMatrix();
   if (sheets.length) sharpen();
 }
 camera.userData.d = 5; camera.position.set(0, 0, 5);
@@ -587,7 +593,7 @@ addEventListener('keydown', (e) => { if ((e.target as HTMLElement).closest?.('a,
 
 /* ---------- pointeur : clic, onglets, glisser ---------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-function cast(e: PointerEvent) { const r = stage.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera) }
+function cast(e: PointerEvent) { const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera) }
 type Hit = { i: number; sd: number; tab?: boolean; reg?: Region };
 function pick(e: PointerEvent): Hit | null {
   cast(e); const hits = ray.intersectObjects(sheets.flatMap((s) => [s.mF, s.mB]), false);
