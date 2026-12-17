@@ -5,6 +5,8 @@ period: "Décembre 2026"
 context: "Projet perso, application web pédagogique"
 stack: ["HTML", "CSS", "JavaScript", "SVG", "Web Audio API"]
 repo: "https://github.com/spoof1052/cours-guitare"
+demo: "https://spoof1052.github.io/cours-guitare/"
+demoLabel: "Essayer le cours"
 kind: perso
 order: 10
 diagram: guitare
