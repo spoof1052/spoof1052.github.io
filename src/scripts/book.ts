@@ -378,7 +378,7 @@ scene.add(sun); scene.add(sun.target);
 const pose = new THREE.Group(), inner = new THREE.Group(); pose.add(inner); scene.add(pose);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: .3 })); ground.position.z = -.035; ground.receiveShadow = true; inner.add(ground);
 
-const H = 1.42, HB = BAND / PW, HT = H + HB, GUT = .1, COLS = 56, ROWS = 12, EPS = .006;
+const H = 1.42, HB = BAND / PW, HT = H + HB, COLS = 56, ROWS = 12, EPS = .006;
 type Sheet = { geo: THREE.PlaneGeometry; base: Float32Array; cvs: HTMLCanvasElement[]; T: THREE.CanvasTexture[]; mF: THREE.Mesh; mB: THREE.Mesh; stiff: boolean; sig: string };
 const sheets: Sheet[] = [], maxAniso = renderer.capabilities.getMaxAnisotropy();
 const tex = (cv: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(cv); t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace; return t };
@@ -398,9 +398,10 @@ for (let i = 0; i < n; i++) {
   sheets.push({ geo, base, cvs, T: Tx, mF, mB, stiff, sig: '' });
 }
 // tranche du livre : blocs de papier sous les piles
-const edgeMat = new THREE.MeshStandardMaterial({ color: 0xece3d2, roughness: .95 });
+// Les blocs vont jusqu'à la reliure, sans creux, et leur tranche reste claire comme du papier
+const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf1e8d8, emissive: 0x9a9080, roughness: .95 });
 const blockR = new THREE.Mesh(new THREE.BoxGeometry(1, H, 1), edgeMat), blockL = blockR.clone();
-blockR.scale.x = blockL.scale.x = 1 - GUT; blockR.position.x = .5 + GUT / 2; blockL.position.x = -.5 - GUT / 2;
+blockR.position.x = .5; blockL.position.x = -.5;
 for (const b of [blockR, blockL]) { b.castShadow = b.receiveShadow = true; inner.add(b) }
 function repaint() { sheets.forEach((s, i) => { paint(i, 0, s.cvs[0]); paint(i, 1, s.cvs[1]); s.T[0].needsUpdate = s.T[1].needsUpdate = true }) }
 
@@ -422,9 +423,9 @@ function deform(i: number) {
     const rowF = Math.max(.15, 1 + diag * (yn - .5) * 2);
     let x = 0, z = 0;
     for (let c = 0; c <= COLS; c++) {
-      const k = (r * (COLS + 1) + c) * 3, sx = c / COLS;
+      const k = (r * (COLS + 1) + c) * 3;
       if (c > 0) { const sm = (c - .5) / COLS; let th = th0 - bend * rowF * Math.pow(sm, 1.6); th = Math.min(Math.PI, Math.max(0, th)); x += Math.cos(th) * ds; z += Math.sin(th) * ds }
-      const gt = Math.min(1, sx / GUT); pos[k] = x; pos[k + 1] = y; pos[k + 2] = z + z0 * (1 - (1 - gt) * (1 - gt) * (1 - gt));
+      pos[k] = x; pos[k + 1] = y; pos[k + 2] = z + z0;
     }
   }
   s.geo.attributes.position.needsUpdate = true; s.geo.computeVertexNormals(); s.geo.computeBoundingSphere();
@@ -523,7 +524,10 @@ function openRegion(r: Region) {
   if (r.go !== undefined) return goPage(r.go);
   if (r.mail) { location.href = `mailto:${D.contact.user}@${D.contact.domain}`; return }
   if (!r.href) return;
-  if (/^https?:/.test(r.href)) window.open(r.href, '_blank', 'noopener'); else location.href = r.href;
+  // Un vrai lien cliqué : marche aussi là où window.open est bloqué
+  const a = document.createElement('a'); a.href = r.href;
+  if (/^https?:/.test(r.href)) { a.target = '_blank'; a.rel = 'noopener' }
+  document.body.append(a); a.click(); a.remove();
 }
 $('next').onclick = next; $('prev').onclick = prev;
 addEventListener('keydown', (e) => { if ((e.target as HTMLElement).closest?.('a,button,input')) return; if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev() });
