@@ -1,5 +1,6 @@
 ---
 // Choisit le schéma d'un projet à partir du champ « diagram » de sa fiche.
+import Guitare from './Guitare.astro';
 import Serveur from './Serveur.astro';
 import Pipeline from './Pipeline.astro';
 import Bars from './Bars.astro';
@@ -35,6 +36,7 @@ const figures: Record<string, { caption: string; kind: string; data?: any }[]> =
   'sav': [{ kind: 'pipeline', caption: fr ? 'Les étapes du stage.' : 'The internship, step by step.', data: { id: 'sav', label: fr ? 'Étapes : ateliers avec les métiers, préparation de 12 mois de tickets, modèle prédictif, tableaux de bord et recommandations.' : 'Steps: workshops with business teams, preparing 12 months of tickets, predictive model, dashboards and recommendations.', steps: fr
     ? [{ lines: ['Ateliers', 'avec les métiers'] }, { lines: ['12 mois de tickets', 'Pandas, SQL'] }, { lines: ['Modèle prédictif', 'Scikit-learn'], strong: true }, { lines: ['Tableaux de bord', '3 équipes'] }]
     : [{ lines: ['Workshops', 'with business teams'] }, { lines: ['12 months of tickets', 'Pandas, SQL'] }, { lines: ['Predictive model', 'Scikit-learn'], strong: true }, { lines: ['Dashboards', '3 teams'] }] } }],
+  'guitare': [{ kind: 'guitare', caption: fr ? 'Les notes de la pentatonique de la mineur sur le manche, et la place des 5 box.' : 'The A minor pentatonic notes on the neck, and where the 5 boxes sit.' }],
   'bibliotheque': [{ kind: 'bibliotheque', caption: fr ? 'Pourquoi 26,5 cm et pas 35 : la trajectoire d’ouverture, vue de dessus et simplifiée.' : 'Why 26.5 cm and not 35: the opening path, simplified top view.' }],
 };
 const list = figures[name] ?? [];
@@ -43,6 +45,7 @@ const list = figures[name] ?? [];
   <figure class="my-8 rounded-sm bg-ivory p-4 sm:p-6">
     {f.kind === 'serveur' && <Serveur lang={lang} />}
     {f.kind === 'bibliotheque' && <Bibliotheque lang={lang} />}
+    {f.kind === 'guitare' && <Guitare lang={lang} />}
     {f.kind === 'pipeline' && <Pipeline {...f.data} />}
     {f.kind === 'bars' && <Bars {...f.data} />}
     {f.kind === 'image' && (
