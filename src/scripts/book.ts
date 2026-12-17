@@ -352,10 +352,12 @@ const firstSide = D.projects.find((p) => p.kind === 'perso');
   .forEach(([label, col, x, id]) => { const page = pageOf(id), sheet = Math.floor(page / 2); if (!MARKS[sheet]) MARKS[sheet] = { label, col, x, page } });
 
 /* ---------- textures ---------- */
-const CW = matchMedia('(max-width:700px)').matches ? 768 : 1024, K = CW / PW, CH = Math.round((PH + BAND) * K);
+const CW = matchMedia('(max-width:700px)').matches ? 768 : 1024, CH = Math.round((PH + BAND) * CW / PW);
 const regions: Region[][] = [];
+// Le canvas peut être en basse (CW) ou haute définition (pages visibles) : l'échelle suit sa largeur.
 function paint(i: number, side: number, cv: HTMLCanvasElement) {
   const c = cv.getContext('2d')!; const page = pages[i * 2 + side];
+  const CW = cv.width, CH = cv.height, K = CW / PW;
   for (const k of [1, .95, .9, .85, .8, .75, .7, .65]) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, CW, CH);
     if (side) c.setTransform(-K, 0, 0, K, CW, 0); else c.setTransform(K, 0, 0, K, 0, 0);
@@ -419,7 +421,39 @@ const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf1e8d8, emissive: 0x9a
 const blockR = new THREE.Mesh(new THREE.BoxGeometry(1, H, 1), edgeMat), blockL = blockR.clone();
 blockR.position.x = .5; blockL.position.x = -.5;
 for (const b of [blockR, blockL]) { b.castShadow = b.receiveShadow = true; inner.add(b) }
-function repaint() { sheets.forEach((s, i) => { paint(i, 0, s.cvs[0]); paint(i, 1, s.cvs[1]); s.T[0].needsUpdate = s.T[1].needsUpdate = true }) }
+function repaint() { sheets.forEach((s, i) => { paint(i, 0, s.cvs[0]); paint(i, 1, s.cvs[1]); s.T[0].needsUpdate = s.T[1].needsUpdate = true }); hiKey = ''; sharpen() }
+
+/* ---------- pages visibles en haute définition ----------
+   Toutes les feuilles ont une texture légère (CW). Les pages ouvertes à l'écran sont redessinées
+   dans deux textures à la taille réelle de la page en pixels d'écran : le texte reste net
+   sans charger en mémoire une grande texture par page. */
+const maxTex = Math.min(renderer.capabilities.maxTextureSize, 4096);
+type Hi = { cv: HTMLCanvasElement; t: THREE.CanvasTexture | null };
+const hiSlots: Hi[] = [0, 1].map(() => ({ cv: document.createElement('canvas'), t: null }));
+let hiKey = '', hiOn: [Sheet, number][] = [];
+function hiWidth() {
+  // Largeur d'une page à l'écran, en pixels réels : à la distance visée par la caméra, une unité de scène
+  // (la largeur d'une page) occupe hauteur / (2·d·tan(fov/2)) pixels. La texture est dessinée à cette taille,
+  // texel pour pixel : le navigateur trace le texte à sa taille finale, sans le réduire ensuite (ce qui le floute).
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), px = renderer.domElement.height / (2 * camera.userData.d * t);
+  return Math.max(256, Math.min(maxTex, Math.ceil(px * 1.05 / 32) * 32));
+}
+function sharpen() {
+  const W = hiWidth(), vis = visible(), key = vis.join(',') + '@' + W;
+  if (key === hiKey) return; hiKey = key;
+  for (const [s, sd] of hiOn) ((sd ? s.mB : s.mF).material as THREE.MeshStandardMaterial).map = s.T[sd];
+  hiOn = [];
+  vis.forEach((pi, k) => {
+    const i = pi % 2 ? (pi - 1) / 2 : pi / 2, sd = pi % 2, s = sheets[i], slot = hiSlots[k];
+    const H2 = Math.round((PH + BAND) * W / PW);
+    if (slot.cv.width !== W || slot.cv.height !== H2) { slot.cv.width = W; slot.cv.height = H2; slot.t?.dispose(); slot.t = null }
+    paint(i, sd, slot.cv);
+    // Texture déjà à la bonne taille : pas de mipmaps, qui mélangent avec une version réduite et floutent le texte
+    if (!slot.t) { slot.t = tex(slot.cv); slot.t.generateMipmaps = false; slot.t.minFilter = THREE.LinearFilter } else slot.t.needsUpdate = true;
+    const m = (sd ? s.mB : s.mF).material as THREE.MeshStandardMaterial; m.map = slot.t; m.needsUpdate = true;
+    hiOn.push([s, sd]);
+  });
+}
 
 /* ---------- déformation souple ---------- */
 const Pp = Array(n).fill(0), V = Array(n).fill(0), Tg = Array(n).fill(0), S = Array(n).fill(1), G = Array(n).fill(0);
@@ -464,6 +498,7 @@ function fit() {
   const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   const needW = mq.matches ? .54 : (cur === 0 || cur === n) ? .64 : 1.06, needH = mq.matches ? .8 : .84, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   camera.userData.d = Math.max(needH / t, needW / (t * camera.aspect)) + .08; camera.updateProjectionMatrix();
+  if (sheets.length) sharpen();
 }
 camera.userData.d = 5; camera.position.set(0, -.2, 5);
 
