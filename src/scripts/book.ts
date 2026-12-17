@@ -378,7 +378,9 @@ scene.add(sun); scene.add(sun.target);
 const pose = new THREE.Group(), inner = new THREE.Group(); pose.add(inner); scene.add(pose);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: .3 })); ground.position.z = -.035; ground.receiveShadow = true; inner.add(ground);
 
-const H = 1.42, HB = BAND / PW, HT = H + HB, COLS = 56, ROWS = 12, EPS = .006;
+const H = 1.42, HB = BAND / PW, HT = H + HB, COLS = 56, ROWS = 12, EPS = .0006, THICK = .024;
+// Les deux piles ont toujours la même épaisseur (THICK) : pas de marche à la reliure.
+// Les feuilles ne sont décalées que d'un cheveu (EPS), juste assez pour rester dans l'ordre.
 type Sheet = { geo: THREE.PlaneGeometry; base: Float32Array; cvs: HTMLCanvasElement[]; T: THREE.CanvasTexture[]; mF: THREE.Mesh; mB: THREE.Mesh; stiff: boolean; sig: string };
 const sheets: Sheet[] = [], maxAniso = renderer.capabilities.getMaxAnisotropy();
 const tex = (cv: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(cv); t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace; return t };
@@ -416,7 +418,7 @@ function deform(i: number) {
   const flex = s.stiff ? .12 : 1;
   const bend = Math.sin(Math.PI * p) * (.75 + Math.min(1.1, Math.abs(V[i]) * .42)) * S[i] * flex;
   const diag = G[i] * flex * .9;
-  const z0 = (n - i) * EPS + ((i + 1) * EPS - (n - i) * EPS) * p;
+  const z0 = THICK + (n - i) * EPS + ((i + 1) * EPS - (n - i) * EPS) * p;
   const th0 = Math.PI * p, ds = 1 / COLS;
   for (let r = 0; r <= ROWS; r++) {
     const y = b[(r * (COLS + 1)) * 3 + 1], yn = (y + H / 2) / H;
@@ -432,7 +434,7 @@ function deform(i: number) {
 }
 function blocks() {
   let r = 0, l = 0; for (let i = 0; i < n; i++) { if (Pp[i] < .02) r++; else if (Pp[i] > .98) l++ }
-  const dr = Math.max(0, r - 1) * EPS + EPS * .5, dl = Math.max(0, l - 1) * EPS + EPS * .5;
+  const dr = THICK, dl = THICK;
   blockR.scale.z = dr; blockR.position.z = dr / 2; blockL.scale.z = dl; blockL.position.z = dl / 2;
   blockR.visible = r > 0; blockL.visible = l > 0;
 }
