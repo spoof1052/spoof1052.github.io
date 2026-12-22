@@ -56,8 +56,8 @@ const title = tr('meta.title');
   </head>
   <body class="book-body">
     <header class="book-head">
-      <a href={lang === 'fr' ? '/' : '/en/'} class="font-slab text-xl font-bold no-underline">Titouan Conte-Devolx</a>
-      <nav aria-label={lang === 'fr' ? 'Principal' : 'Main'}>
+      <a href={lang === 'fr' ? '/' : '/en/'} class="plate name">Titouan Conte-Devolx</a>
+      <nav class="plate" aria-label={lang === 'fr' ? 'Principal' : 'Main'}>
         <a href={classicPath(lang)}><span class="long">{bt.classic}</span><span class="short">{lang === 'fr' ? 'Texte' : 'Text'}</span></a>
         <a href={cvHref}>CV</a>
         <a href={switchHref} lang={otherLang}>{otherLang.toUpperCase()}</a>
@@ -68,13 +68,18 @@ const title = tr('meta.title');
       <p class="load" id="load">{bt.loading}</p>
     </main>
 
-    <div class="ctrl">
-      <button id="prev" type="button" aria-label={bt.prev}>←</button>
+    <!-- Papier qui recouvre l'écran quand une page se détache pour devenir une fiche -->
+    <div class="veil" id="veil" aria-hidden="true"></div>
+    <div class="foot">
+    <div class="ctrl plate" id="ctrl">
+      <button id="prev" type="button" aria-label={bt.prev}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6" /></svg></button>
       <span id="label" aria-live="polite">{bt.open}</span>
-      <button id="next" type="button" aria-label={bt.next}>→</button>
+      <button id="next" type="button" aria-label={bt.next}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg></button>
     </div>
+    <!-- Liens de la page visible, pour le clavier et les lecteurs d'écran : cachés tant qu'on n'y arrive pas avec Tab -->
     <nav class="links" id="links" aria-label={lang === 'fr' ? 'Liens de la page' : 'Links on this page'}></nav>
-    <p class="hint">{bt.hint}</p>
+    <p class="sr-only">{bt.hint}</p>
+    </div>
 
     <!-- Le texte du livre, lisible par les lecteurs d'écran et les moteurs de recherche -->
     <div class="sr-only">
@@ -97,25 +102,40 @@ const title = tr('meta.title');
 
     <style is:global>
       .book-body { margin: 0; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; background: radial-gradient(120% 90% at 50% 40%, #E2CFAF 0%, var(--color-oak) 55%, #C8AE86 100%); color: var(--color-graphite); }
-      .book-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px clamp(16px, 4vw, 40px); }
-      .book-head nav { display: flex; gap: clamp(12px, 2.5vw, 26px); font-size: 16px; }
+      /* Étiquettes de reliure : la même toile bleue et le même filet doré que la couverture */
+      .plate { --gold: #E6C481; box-sizing: border-box; color: #F7EEDC; background: linear-gradient(#23476E, #1B3958); border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(230, 196, 129, .6), 0 1px 2px rgba(40, 22, 6, .4), 0 8px 18px -8px rgba(40, 22, 6, .65); }
+      .book-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px clamp(12px, 3vw, 32px); }
+      .book-head .name { display: flex; align-items: center; height: 40px; padding: 0 20px; font: 700 17px/1 var(--font-slab); color: var(--gold); text-decoration: none; white-space: nowrap; }
+      .book-head nav { display: flex; height: 40px; padding: 0 8px; font-size: 15px; }
+      .book-head nav a { display: flex; align-items: center; padding: 0 12px; }
+      .book-head nav a + a { background: linear-gradient(rgba(230, 196, 129, .45), rgba(230, 196, 129, .45)) left center / 1px 14px no-repeat; }
+      .book-head nav a:hover { color: var(--gold); }
       .book-head nav a, .links a { color: inherit; text-underline-offset: 4px; }
       .book-head .short { display: none; }
       @media (max-width: 700px) { .book-head .short { display: inline; } }
       .book-head nav a:not(:hover) { text-decoration: none; }
       .stage { flex: 1; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; min-height: 0; }
-      .stage canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-      .book-head, .ctrl, .links, .hint { position: relative; z-index: 1; }
+      /* La table couvre toute la fenêtre ; l'en-tête et les boutons sont posés dessus */
+      .stage canvas { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+      .book-body::before { content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(95% 85% at 42% 40%, transparent 55%, rgba(60, 36, 12, .3) 100%); }
+      .book-head, .foot { position: relative; z-index: 2; }
+      .foot { align-self: center; width: min(340px, calc(100vw - 24px)); height: 56px; flex: none; margin: 0 0 16px; }
+      .veil { position: fixed; inset: 0; z-index: 3; background: var(--color-paper); opacity: 0; pointer-events: none; }
       .load { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; opacity: .8; margin: 0; }
-      .ctrl { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 6px 16px 4px; }
-      .ctrl button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--color-graphite); color: var(--color-ivory); font-size: 21px; font-weight: 700; cursor: pointer; display: grid; place-items: center; transition: transform 160ms var(--ease-out); }
+      .ctrl { position: relative; display: flex; align-items: center; height: 100%; padding: 0 6px; }
+      .ctrl button { flex: none; width: 48px; height: 44px; border-radius: 999px; border: 0; background: none; color: var(--gold); cursor: pointer; display: grid; place-items: center; transition: transform 160ms var(--ease-out), background-color 160ms; }
+      .ctrl button:hover:not(:disabled) { background: rgba(230, 196, 129, .14); }
+      .plate :focus-visible, .plate:focus-visible { outline-color: var(--gold); outline-offset: -3px; }
       .ctrl button:active { transform: scale(.94); }
       .ctrl button:disabled { opacity: .3; cursor: default; }
-      .ctrl span { min-width: 15em; max-width: 60vw; text-align: center; font-weight: 700; font-size: 15px; }
-      .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px; min-height: 26px; padding: 2px 16px; font-size: 15px; }
+      .ctrl span { flex: 1; min-width: 0; padding-bottom: 5px; text-align: center; font: 700 17px/1.2 var(--font-slab); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      /* Filet doré sous le titre : où l'on en est dans le livre */
+      .ctrl::before, .ctrl::after { content: ''; position: absolute; left: 50%; bottom: 12px; width: 88px; height: 2px; margin-left: -44px; border-radius: 2px; background: rgba(247, 238, 220, .2); }
+      .ctrl::after { background: var(--gold); transform: scaleX(var(--done, 0)); transform-origin: left; transition: transform 500ms var(--ease-out); }
+      .links { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; padding: 8px 12px; font-size: 15px; background: #F7F1E6; border-radius: 6px; opacity: 0; pointer-events: none; }
+      .links:focus-within { opacity: 1; pointer-events: auto; }
       .links span { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
-      .hint { text-align: center; font-size: 13px; color: var(--color-walnut); margin: 2px 0 10px; padding: 0 16px; }
-      @media (max-width: 700px) { .book-head { padding: 10px 14px; } .book-head > a { font-size: 17px; } .book-head nav { font-size: 14px; gap: 12px; } .book-head nav a { white-space: nowrap; } .book-head .long { display: none; } .ctrl span { min-width: 0; flex: 1; } .hint { display: none; } }
+      @media (max-width: 700px) { .book-head { padding: 10px 12px; } .book-head .name { height: 36px; padding: 0 15px; font-size: 15px; } .book-head nav { height: 36px; padding: 0 5px; font-size: 14px; } .book-head nav a { padding: 0 9px; white-space: nowrap; } .book-head .long { display: none; } }
     </style>
   </body>
 </html>

@@ -1,6 +1,6 @@
 # Portfolio de Titouan Conte-Devolx
 
-Site statique bilingue (français / anglais) fait avec [Astro](https://astro.build), Tailwind CSS et un composant shadcn/ui (le menu mobile). Publié sur GitHub Pages à chaque push sur `main`.
+Site statique bilingue (français / anglais) fait avec [Astro](https://astro.build) et Tailwind CSS, sans framework côté navigateur : seul le livre 3D charge du JavaScript (three.js). Publié sur GitHub Pages à chaque push sur `main`.
 
 ## Lancer en local
 
@@ -36,8 +36,12 @@ npm run build    # génère dist/
 
 La page d'accueil (`/` et `/en/`) est un livre qu'on feuillette : couverture, sommaire, à propos, une page par projet, parcours, compétences et contact. Il se remplit tout seul à partir des projets Markdown et de `src/data/profile.ts` : un nouveau projet ajoute une page.
 
-- Le moteur du livre (three.js) et le dessin des pages : `src/scripts/book.ts`. Chaque projet a une illustration dessinée dans `ART`, rangée par nom de fichier ; un projet sans illustration reçoit un motif par défaut.
+- Le modèle 3D (plats toilés, dos, tranches, pages courbes, onglets, signet, table) est construit en code dans `src/scripts/book-model.ts` ; ses dimensions sont des constantes en tête de fichier.
+- La texture de chêne `public/livre/chene.webp` est fabriquée par `python3 scripts/texture-table.py`.
+- La souplesse des pages est une petite simulation de papier dans `src/scripts/book-paper.ts` : raideur, poids, air et durée du geste sont des constantes en tête de fichier.
+- Le dessin des pages et de la couverture, la caméra et la navigation (three.js) : `src/scripts/book.ts`. Chaque projet a une illustration dessinée dans `ART`, rangée par nom de fichier ; un projet sans illustration reçoit un motif par défaut.
 - La page qui l'accueille : `src/components/Book.astro`. Les textes propres au livre (marque-pages, boutons) sont dans `bookText`, dans `src/i18n/ui.ts`.
+- « Lire la fiche » détache la page du livre, qui remplit l'écran et devient la fiche (`takeOff` et `flap` dans `book.ts`, arrivée dans `global.css`, classe `.from-book`). Au retour, la feuille se repose dans le livre. L'effet est coupé si l'appareil demande moins d'animations.
 - L'ancienne page d'accueil reste disponible en version texte : `/classique/` et `/en/classic/`. Le livre y renvoie si l'appareil ne sait pas afficher la 3D.
 - Liens directs vers une page du livre : `/#travaux`, `/#a-propos`, `/#parcours`, `/#competences`, `/#contact`, ou `/#<nom-du-projet>` (par exemple `/#menuiserie`).
 

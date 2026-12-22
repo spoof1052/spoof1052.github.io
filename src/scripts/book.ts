@@ -1,6 +1,8 @@
 // Livre 3D de la page d'accueil : les pages sont dessinées dans des canvas,
-// posées sur des feuilles souples (three.js) qui se courbent quand on les tourne.
+// puis posées sur le modèle 3D du livre (book-model.ts). Ici : dessin des pages, caméra, navigation.
 import * as THREE from 'three';
+import { createBook, createTable, createRoom, normals, PAGE_H, TOP_Z, type Mark } from './book-model';
+import { Paper } from './book-paper';
 
 /* ---------- données envoyées par Book.astro ---------- */
 type Project = {
@@ -30,10 +32,10 @@ const OAK = '#D9C3A0', OAKD = '#CDB48C', GRA = '#2F3437', SLATE = '#3A3F42', IVO
   PENCIL = '#23476E', WALNUT = '#4E3F2C', RUST = '#B5532E', PAPER = '#F7F1E6';
 const SLAB = '"Zilla Slab", Rockwell, Georgia, serif', SANS = '"Atkinson Hyperlegible", system-ui, sans-serif';
 
-/* ---------- mise en page d'une page : 1024 × 1454, onglets dans une bande au-dessus ---------- */
-const PW = 1024, PH = 1454, BAND = 132, PAD = 88;
+/* ---------- mise en page d'une page : 1024 × 1454, onglets à part ---------- */
+const PW = 1024, PH = 1454, PAD = 88;
 type Ctx = CanvasRenderingContext2D;
-type Region = { x: number; y: number; w: number; h: number; go?: number; href?: string; mail?: boolean; label?: string; group?: string };
+type Region = { x: number; y: number; w: number; h: number; go?: number; href?: string; mail?: boolean; label?: string; group?: string; fiche?: string };
 const F = (w: number, s: number, fam = SANS) => `${w} ${s}px ${fam}`;
 
 function wrap(c: Ctx, t: string, x: number, y: number, maxW: number, size: number, w: number, lh: number, col: string, fam = SANS) {
@@ -85,7 +87,7 @@ function button(c: Ctx, R: Region[], label: string, x: number, y: number, filled
 
 /* ---------- illustrations des projets ---------- */
 const imgs: Record<string, HTMLImageElement> = {};
-const loadImg = (k: string, src: string) => new Promise<void>((r) => { const im = new Image(); im.onload = () => { imgs[k] = im; r() }; im.onerror = () => r(); im.src = src });
+const loadImg = (k: string, src: string) => new Promise<void>((r) => { const im = new Image(); im.onload = () => { imgs[k] = im; im.decode().catch(() => {}).then(() => r()) }; im.onerror = () => r(); im.src = src });
 // Petit générateur pseudo-aléatoire stable, pour que les dessins soient identiques à chaque visite
 const rnd = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
@@ -200,22 +202,50 @@ const pageOf = (id: string) => pages.findIndex((p) => p.id === id);
 let pnum = 0; // numéro imprimé en bas des pages intérieures
 const numbered = new Map<string, number>();
 
-pages.push({
-  id: 'cover', short: T.cover, cover: true, draw(c) {
-    c.fillStyle = PENCIL; c.fillRect(0, 0, PW, PH);
-    c.fillStyle = OAK; c.beginPath(); c.arc(PW * .9, PH * .17, PW * .4, 0, 7); c.fill();
-    c.strokeStyle = 'rgba(244,235,221,.18)'; c.lineWidth = 3; for (let x = 120; x < PW; x += 64) { c.beginPath(); c.moveTo(x, PH * .55); c.lineTo(x, PH * .55 + 22); c.stroke() }
-    c.fillStyle = 'rgba(244,235,221,.18)'; c.fillRect(110, PH * .55, PW - 110, 3);
-    txt(c, T.coverKicker, 110, 150, 34, 700, IVORY);
-    const [a, b] = D.name.split(' '); const rest = D.name.slice(a.length + 1) || b;
-    const s = Math.min(150, fitSize(c, rest, PW - 200, 150, 700, SLAB), fitSize(c, a, PW - 200, 150, 700, SLAB));
-    txt(c, a, 110, PH - 520, s, 700, IVORY, 'left', SLAB); txt(c, rest, 110, PH - 520 + s * 1.02, s, 700, IVORY, 'left', SLAB);
-    let y = wrap(c, D.hero.title.join(' '), 110, PH - 300, PW - 260, 46, 700, 1.2, OAK, SLAB);
-    wrap(c, T.coverRole, 110, y + 18, PW - 260, 32, 400, 1.35, IVORY);
-    const g = c.createLinearGradient(0, 0, 70, 0); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(.6, 'rgba(0,0,0,0)'); g.addColorStop(.75, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 70, PH);
-    return 0;
-  },
-});
+// Les plats sont dessinés deux fois : en couleur, puis en masque (dorure et bois incrusté) pour les reflets.
+// Masque : vert = rugosité, bleu = métal. La toile est mate, la dorure brille.
+const GOLD = '#F6D48A', M_CLOTH = 'rgb(0,222,0)', M_GOLD = 'rgb(0,92,165)', M_WOOD = 'rgb(0,120,0)';
+let wood: HTMLImageElement | null = null;
+function disc(c: Ctx, x: number, y: number, r: number, mask: boolean) {
+  c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = mask ? M_WOOD : OAK; c.fill();
+  if (!mask) {
+    c.clip(); if (wood) c.drawImage(wood, 700, 890, 290, 264, x - r, y - r, r * 2.2, r * 2);
+    c.lineWidth = 14; c.strokeStyle = 'rgba(30,16,6,.35)'; c.beginPath(); c.arc(x + 4, y + 5, r + 3, 0, 7); c.stroke();
+  }
+  c.restore(); c.strokeStyle = mask ? M_GOLD : GOLD; c.lineWidth = 7; c.beginPath(); c.arc(x, y, r + 14, 0, 7); c.stroke();
+}
+function coverArt(c: Ctx, mask: boolean) {
+  const g = mask ? M_GOLD : GOLD;
+  c.fillStyle = mask ? M_CLOTH : PENCIL; c.fillRect(0, 0, PW, PH);
+  disc(c, PW * .64, PH * .285, PW * .25, mask);
+  c.strokeStyle = g; c.lineWidth = 4; c.strokeRect(56, 56, PW - 112, PH - 112);
+  // Le réglet du menuisier, gravé sous le disque
+  c.fillStyle = g; c.fillRect(110, PH * .545, PW - 220, 4); for (let i = 0; i <= 50; i++) c.fillRect(110 + i * (PW - 224) / 50, PH * .545, 3, i % 10 ? i % 5 ? 14 : 24 : 38);
+  txt(c, T.coverKicker, 110, 156, 34, 700, g);
+  const [a, b] = D.name.split(' '); const rest = D.name.slice(a.length + 1) || b;
+  const s = Math.min(150, fitSize(c, rest, PW - 220, 150, 700, SLAB), fitSize(c, a, PW - 220, 150, 700, SLAB));
+  txt(c, a, 110, PH - 470, s, 700, g, 'left', SLAB); txt(c, rest, 110, PH - 470 + s * 1.02, s, 700, g, 'left', SLAB);
+  const y = wrap(c, D.hero.title.join(' '), 110, PH - 262, PW - 260, 46, 700, 1.2, g, SLAB);
+  wrap(c, T.coverRole, 110, y + 14, PW - 260, 34, 700, 1.35, mask ? M_CLOTH : IVORY);
+}
+function backArt(c: Ctx, mask: boolean, R?: Region[]) {
+  const g = mask ? M_GOLD : GOLD;
+  c.fillStyle = mask ? M_CLOTH : PENCIL; c.fillRect(0, 0, PW, PH);
+  c.strokeStyle = g; c.lineWidth = 4; c.strokeRect(56, 56, PW - 112, PH - 112);
+  disc(c, PW / 2, PH * .72, PW * .13, mask);
+  txt(c, T.thanks, PW / 2, 330, fitSize(c, T.thanks, PW - 240, 68, 700, SLAB), 700, g, 'center', SLAB);
+  txt(c, D.name, PW / 2, 420, 38, 700, mask ? M_CLOTH : IVORY, 'center');
+  const mail = `${D.contact.user}@${D.contact.domain}`;
+  txt(c, mail, PW / 2, 486, fitSize(c, mail, PW - 240, 38, 700), 700, g, 'center');
+  R?.push({ x: PAD, y: 436, w: PW - PAD * 2, h: 74, mail: true, href: 'mailto:', label: mail });
+}
+function spineArt(c: Ctx, w: number, h: number, mask: boolean) {
+  const g = mask ? M_GOLD : GOLD;
+  c.fillStyle = mask ? M_CLOTH : PENCIL; c.fillRect(0, 0, w, h);
+  c.fillStyle = g; for (const y of [90, 104, h - 94, h - 108]) c.fillRect(w * .27, y, w * .46, 5);
+  c.save(); c.translate(w / 2, h / 2); c.rotate(Math.PI / 2); txt(c, D.name, 0, 20, 62, 700, g, 'center', SLAB); c.restore();
+}
+pages.push({ id: 'cover', short: T.cover, cover: true, draw(c) { coverArt(c, false); return 0 } });
 pages.push({
   id: 'toc', short: T.toc, draw(c, R, k) {
     let y = head(c, k, '', T.toc, PAD - 10);
@@ -264,7 +294,7 @@ D.projects.forEach((p) => pages.push({
     y = tags(c, st, PAD, y - 12 * k, k * 1.12);
     let x = PAD; const by = Math.max(y + 24 * k, PH - 250);
     const bs = 31 * Math.min(1, k + .1);
-    x = button(c, R, T.read + ' →', x, by, true, { href: p.href, group: kick }, bs);
+    x = button(c, R, T.read + ' →', x, by, true, { href: p.href, group: kick, fiche: p.slug }, bs);
     if (p.demo) x = button(c, R, T.demo, x, by, false, { href: p.demo, group: kick }, bs);
     if (p.repo) button(c, R, T.code, x, by, false, { href: p.repo, group: kick }, bs);
     num(c, side, numbered.get('p-' + p.slug)!); return by + bs * 2.2;
@@ -324,17 +354,7 @@ if (pages.length % 2 === 0) pages.push({
   },
 });
 pages.push({
-  id: 'back', short: T.end, cover: true, draw(c, R) {
-    c.fillStyle = PENCIL; c.fillRect(0, 0, PW, PH);
-    c.fillStyle = OAK; c.beginPath(); c.arc(PW * .12, PH * .84, PW * .3, 0, 7); c.fill();
-    txt(c, T.thanks, PAD, 260, 60, 700, IVORY, 'left', SLAB);
-    txt(c, D.name, PAD, 340, 34, 400, IVORY);
-    const mail = `${D.contact.user}@${D.contact.domain}`;
-    txt(c, mail, PAD, 400, fitSize(c, mail, PW - PAD * 2, 34, 700), 700, OAK);
-    R.push({ x: PAD, y: 350, w: PW - PAD * 2, h: 70, mail: true, href: 'mailto:', label: mail });
-    const g = c.createLinearGradient(PW, 0, PW - 70, 0); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(PW - 70, 0, 70, PH);
-    return 0;
-  },
+  id: 'back', short: T.end, cover: true, draw(c, R) { backArt(c, false, R); return 0 },
 });
 pages.forEach((p) => { if (p.id !== 'toc' && !p.cover && p.id !== 'notes') numbered.set(p.id, ++pnum) });
 
@@ -343,8 +363,6 @@ const n = pages.length / 2; // nombre de feuilles
 const spreadOf = (pi: number): [number, 'left' | 'right'] => pi % 2 ? [(pi + 1) / 2, 'left'] : [pi / 2, 'right'];
 
 /* ---------- marque-pages ---------- */
-const TABW = .21;
-type Mark = { label: string; col: string; x: number; page: number };
 const MARKS: Record<number, Mark> = {};
 const firstSide = D.projects.find((p) => p.kind === 'perso');
 ([[T.tabWork, OAK, .05, D.projects[0] ? 'p-' + D.projects[0].slug : 'about'], ...(firstSide ? [[T.tabSide, '#9FB7D3', .285, 'p-' + firstSide.slug]] : []),
@@ -352,29 +370,24 @@ const firstSide = D.projects.find((p) => p.kind === 'perso');
   .forEach(([label, col, x, id]) => { const page = pageOf(id), sheet = Math.floor(page / 2); if (!MARKS[sheet]) MARKS[sheet] = { label, col, x, page } });
 
 /* ---------- textures ---------- */
-const CW = matchMedia('(max-width:700px)').matches ? 768 : 1024, CH = Math.round((PH + BAND) * CW / PW);
-const regions: Region[][] = [];
+const small = matchMedia('(max-width:700px)').matches;
+const CW = small ? 768 : 1024, CH = Math.round(PH * CW / PW);
+const regions: Region[][] = [], fitK: number[] = []; // zones cliquables, et réduction retenue pour que chaque page tienne
 // Le canvas peut être en basse (CW) ou haute définition (pages visibles) : l'échelle suit sa largeur.
+// Le verso est dessiné en miroir, parce que la feuille est vue de dos.
 function paint(i: number, side: number, cv: HTMLCanvasElement) {
   const c = cv.getContext('2d')!; const page = pages[i * 2 + side];
-  const CW = cv.width, CH = cv.height, K = CW / PW;
+  const CW = cv.width, K = CW / PW;
   for (const k of [1, .95, .9, .85, .8, .75, .7, .65]) {
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, CW, CH);
+    if (k > (fitK[i * 2 + side] ?? 1)) continue;
+    fitK[i * 2 + side] = k;
     if (side) c.setTransform(-K, 0, 0, K, CW, 0); else c.setTransform(K, 0, 0, K, 0, 0);
-    const mk = MARKS[i];
-    if (mk) {
-      const lx = (side ? 1 - mk.x - TABW : mk.x) * PW, w = TABW * PW; c.fillStyle = mk.col; rr(c, lx, 10, w, BAND + 20, [22, 22, 0, 0]); c.fill();
-      const g = c.createLinearGradient(0, BAND - 30, 0, BAND + 6); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); c.fillStyle = g; c.fillRect(lx, BAND - 30, w, 36);
-      txt(c, mk.label, lx + w / 2, 80, fitSize(c, mk.label, w - 30, 38, 700, SLAB), 700, GRA, 'center', SLAB);
-    }
-    c.translate(0, BAND);
-    c.save(); rr(c, 0, 0, PW, PH, side ? [16, 4, 4, 16] : [4, 16, 16, 4]); c.clip(); c.fillStyle = PAPER; c.fillRect(0, 0, PW, PH);
+    c.fillStyle = PAPER; c.fillRect(0, 0, PW, PH);
     const R: Region[] = []; const bottom = page.draw(c, R, k, side); regions[i * 2 + side] = R;
     if (!page.cover) {
-      const gx = side ? PW : 0, g = c.createLinearGradient(gx, 0, side ? PW - 110 : 110, 0); g.addColorStop(0, 'rgba(70,45,20,.26)'); g.addColorStop(1, 'rgba(70,45,20,0)'); c.fillStyle = g; c.fillRect(side ? PW - 110 : 0, 0, 110, PH);
-      const ox = side ? 0 : PW, g2 = c.createLinearGradient(ox, 0, side ? 40 : PW - 40, 0); g2.addColorStop(0, 'rgba(70,45,20,.08)'); g2.addColorStop(1, 'rgba(70,45,20,0)'); c.fillStyle = g2; c.fillRect(side ? 0 : PW - 40, 0, 40, PH);
+      // Le modèle ombre déjà la reliure ; on ajoute juste l'assombrissement du fond du pli
+      const gx = side ? PW : 0, g = c.createLinearGradient(gx, 0, side ? PW - 90 : 90, 0); g.addColorStop(0, 'rgba(70,45,20,.42)'); g.addColorStop(.3, 'rgba(70,45,20,.14)'); g.addColorStop(1, 'rgba(70,45,20,0)'); c.fillStyle = g; c.fillRect(side ? PW - 90 : 0, 0, 90, PH);
     }
-    c.restore();
     if (bottom <= (page.limit ?? PH - 110)) break;
   }
 }
@@ -382,49 +395,65 @@ function paint(i: number, side: number, cv: HTMLCanvasElement) {
 /* ---------- scène ---------- */
 const stage = document.getElementById('stage')!, $ = (id: string) => document.getElementById(id)!;
 let renderer: THREE.WebGLRenderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }) } catch { location.replace(D.classicHref); throw new Error('webgl') }
-const small = matchMedia('(max-width:700px)').matches;
-// Suréchantillonnage : la scène est calculée en plus haute résolution que l'écran (jusqu'à 3 pixels par pixel CSS),
-// puis le navigateur la réduit. Le texte des pages, ré-échantillonné par la carte graphique, en ressort bien plus net.
-renderer.setPixelRatio(Math.min(devicePixelRatio * 2, 3)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-stage.appendChild(renderer.domElement);
-const FOV = 22, EXTRA = .2; // champ vertical de la scène visible ; débord du canvas (part de la hauteur, en haut et en bas)
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, .1, 60);
-scene.add(new THREE.HemisphereLight(0xffffff, 0xb09070, 1.9));
-const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-1.8, 2.4, 4.2); sun.castShadow = true;
-sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: .5, far: 12 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .015;
-scene.add(sun); scene.add(sun.target);
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch { location.replace(D.classicHref); throw new Error('webgl') }
+// Deux définitions. À l'arrêt, une seule image, calculée plus finement que l'écran (jusqu'à 3 pixels par pixel CSS) puis
+// réduite par le navigateur : le texte en ressort bien plus net. En mouvement, une définition plus légère, que l'œil ne
+// distingue pas et que la carte graphique tient à chaque image. Les deux sont plafonnées en nombre total de pixels.
+const area = () => Math.max(1, innerWidth * innerHeight), dpr = () => devicePixelRatio || 1;
+const sharpRatio = () => Math.max(Math.min(dpr(), 2), Math.min(dpr() * 2, 3, Math.sqrt(9e6 / area())));
+let ease = 1; // baisse encore si l'appareil peine
+const motionRatio = () => Math.max(.8, Math.min(dpr(), 2, Math.max(1, Math.sqrt(4.5e6 / area()))) * ease);
+renderer.setPixelRatio(motionRatio()); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.toneMapping = THREE.NeutralToneMapping;
+stage.prepend(renderer.domElement);
+const FOV = 22; // champ vertical de la zone du livre
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, .25, 40);
+scene.background = new THREE.Color(0xb08d5f); scene.environment = createRoom(renderer); scene.environmentIntensity = .62;
+// « pose » incline la table entière (comme si on déplaçait la caméra) ; « inner » place le livre sur la table
 const pose = new THREE.Group(), inner = new THREE.Group(); pose.add(inner); scene.add(pose);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: .3 })); ground.position.z = -.035; ground.receiveShadow = true; inner.add(ground);
+const sun = new THREE.DirectionalLight(0xfff4e4, 2.55); sun.position.set(-2, 1.9, 4); sun.castShadow = true;
+sun.shadow.mapSize.setScalar(1024); Object.assign(sun.shadow.camera, { left: -1.75, right: 1.75, top: 1.5, bottom: -1.5, near: .5, far: 9 });
+sun.shadow.bias = -.0004; sun.shadow.normalBias = .006; sun.shadow.radius = 4;
+const table = createTable(); pose.add(sun, sun.target, table.mesh);
 
-const H = 1.42, HB = BAND / PW, HT = H + HB, COLS = 56, ROWS = 12, EPS = .0006, THICK = .024;
-// Les deux piles ont toujours la même épaisseur (THICK) : pas de marche à la reliure.
-// Les feuilles ne sont décalées que d'un cheveu (EPS), juste assez pour rester dans l'ordre.
-type Sheet = { geo: THREE.PlaneGeometry; base: Float32Array; cvs: HTMLCanvasElement[]; T: THREE.CanvasTexture[]; mF: THREE.Mesh; mB: THREE.Mesh; stiff: boolean; sig: string };
-const sheets: Sheet[] = [], maxAniso = renderer.capabilities.getMaxAnisotropy();
-const tex = (cv: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(cv); t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace; return t };
+const model = createBook(n, MARKS, PENCIL,
+  (c, m, w, h) => {
+    c.fillStyle = m.col; rr(c, 2, 2, w - 4, h + 20, [30, 30, 0, 0]); c.fill();
+    txt(c, m.label, w / 2, h * .52, fitSize(c, m.label, w - 50, 74, 700, SLAB), 700, GRA, 'center', SLAB);
+  }, spineArt);
+inner.add(model.book);
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+const tex = (cv: HTMLCanvasElement, srgb = true) => { const t = new THREE.CanvasTexture(cv); t.anisotropy = maxAniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t };
+const mkCanvas = (w = CW, h = CH) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c };
+// Matière qui porte la page (i, côté) : le plat pour les deux couvertures, la feuille pour les autres
+const matOf = (i: number, sd: number) => (i === 0 && !sd ? model.front.face : i === n - 1 && sd ? model.back.face : sd ? model.leaves[i].mB : model.leaves[i].mF).material as THREE.MeshStandardMaterial;
+type Sheet = { cvs: HTMLCanvasElement[]; T: THREE.CanvasTexture[] };
+const sheets: Sheet[] = [];
 for (let i = 0; i < n; i++) {
-  const geo = new THREE.PlaneGeometry(1, HT, COLS, ROWS); geo.translate(.5, HB / 2, 0);
-  const base = Float32Array.from(geo.attributes.position.array as Float32Array);
-  const cvs = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c });
-  const Tx = cvs.map(tex);
-  const stiff = i === 0 || i === n - 1;
-  const mat = (t: THREE.Texture, side: THREE.Side) => new THREE.MeshStandardMaterial({ map: t, side, alphaTest: .5, roughness: stiff ? .55 : .92, metalness: 0 });
-  const mF = new THREE.Mesh(geo, mat(Tx[0], THREE.FrontSide)), mB = new THREE.Mesh(geo, mat(Tx[1], THREE.BackSide));
-  for (const [m, t] of [[mF, Tx[0]], [mB, Tx[1]]] as [THREE.Mesh, THREE.Texture][]) {
-    m.castShadow = m.receiveShadow = true;
-    m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5, side: THREE.DoubleSide });
-    m.userData = { i, side: m === mB ? 1 : 0 }; inner.add(m);
-  }
-  sheets.push({ geo, base, cvs, T: Tx, mF, mB, stiff, sig: '' });
+  const cvs = [mkCanvas(), mkCanvas()], Tx = cvs.map((c) => tex(c)); sheets.push({ cvs, T: Tx });
+  Tx.forEach((t, sd) => { matOf(i, sd).map = t });
 }
-// tranche du livre : blocs de papier sous les piles
-// Les blocs vont jusqu'à la reliure, sans creux, et leur tranche reste claire comme du papier
-const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf1e8d8, emissive: 0x9a9080, roughness: .95 });
-const blockR = new THREE.Mesh(new THREE.BoxGeometry(1, H, 1), edgeMat), blockL = blockR.clone();
-blockR.position.x = .5; blockL.position.x = -.5;
-for (const b of [blockR, blockL]) { b.castShadow = b.receiveShadow = true; inner.add(b) }
-function repaint() { sheets.forEach((s, i) => { paint(i, 0, s.cvs[0]); paint(i, 1, s.cvs[1]); s.T[0].needsUpdate = s.T[1].needsUpdate = true }); hiKey = ''; sharpen() }
+const masks = [false, true].map((isBack) => {
+  const cv = mkCanvas(1024, PH), t = tex(cv, false), m = matOf(isBack ? n - 1 : 0, +isBack); m.roughnessMap = m.metalnessMap = t;
+  return () => { const c = cv.getContext('2d')!; c.setTransform(isBack ? -1 : 1, 0, 0, 1, isBack ? PW : 0, 0); (isBack ? backArt : coverArt)(c, true); t.needsUpdate = true };
+});
+function repaint() {
+  fresh.fill(false); fitK.length = 0; masks.forEach((m) => m()); model.repaint(); hiKey = ''; posed = false; around(); wake();
+}
+// Les pages sont dessinées à la demande : celles qu'on voit et leurs voisines tout de suite, les autres une par une
+// quand le livre est immobile. Le chargement ne bloque plus, et aucune page n'arrive sans son texte.
+const fresh: boolean[] = Array(2 * n).fill(false);
+function ensure(pi: number) {
+  if (pi < 0 || pi >= 2 * n || fresh[pi]) return false;
+  const i = pi >> 1, sd = pi % 2; paint(i, sd, sheets[i].cvs[sd]); sheets[i].T[sd].needsUpdate = true; return fresh[pi] = true;
+}
+function around() { for (let pi = 2 * cur - 3; pi <= 2 * cur + 2; pi++) ensure(pi) }
+function prepare() {
+  const next = fresh.map((ok, pi) => ok ? -1 : pi).filter((pi) => pi >= 0).sort((a, b) => Math.abs(a - 2 * cur) - Math.abs(b - 2 * cur))[0];
+  if (next === undefined) return;
+  if (!running && !fly) { ensure(next); renderer.initTexture(sheets[next >> 1].T[next % 2]) }
+  setTimeout(prepare, running ? 150 : 24);
+}
 
 /* ---------- pages visibles en haute définition ----------
    Toutes les feuilles ont une texture légère (CW). Les pages ouvertes à l'écran sont redessinées
@@ -433,113 +462,198 @@ function repaint() { sheets.forEach((s, i) => { paint(i, 0, s.cvs[0]); paint(i, 
 const maxTex = Math.min(renderer.capabilities.maxTextureSize, 4096);
 type Hi = { cv: HTMLCanvasElement; t: THREE.CanvasTexture | null };
 const hiSlots: Hi[] = [0, 1].map(() => ({ cv: document.createElement('canvas'), t: null }));
-let hiKey = '', hiOn: [Sheet, number][] = [];
+let hiKey = '', hiOn: [number, number][] = [];
 function hiWidth() {
   // Largeur d'une page à l'écran, en pixels réels : à la distance visée par la caméra, une unité de scène
   // (la largeur d'une page) occupe hauteur / (2·d·tan(fov/2)) pixels. La texture est dessinée à cette taille,
   // texel pour pixel : le navigateur trace le texte à sa taille finale, sans le réduire ensuite (ce qui le floute).
-  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), px = renderer.domElement.height / (2 * camera.userData.d * t);
-  return Math.max(256, Math.min(maxTex, Math.ceil(px * 1.05 / 32) * 32));
+  const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), px = stage.clientHeight * sharpRatio() / (2 * (camera.userData.d - TOP_Z) * t);
+  return Math.max(256, Math.min(maxTex, Math.ceil(px * 1.03 / 32) * 32));
 }
 function sharpen() {
   const W = hiWidth(), vis = visible(), key = vis.join(',') + '@' + W;
   if (key === hiKey) return; hiKey = key;
-  for (const [s, sd] of hiOn) ((sd ? s.mB : s.mF).material as THREE.MeshStandardMaterial).map = s.T[sd];
+  for (const [i, sd] of hiOn) matOf(i, sd).map = sheets[i].T[sd];
   hiOn = [];
   vis.forEach((pi, k) => {
-    const i = pi % 2 ? (pi - 1) / 2 : pi / 2, sd = pi % 2, s = sheets[i], slot = hiSlots[k];
-    const H2 = Math.round((PH + BAND) * W / PW);
+    const i = pi % 2 ? (pi - 1) / 2 : pi / 2, sd = pi % 2, slot = hiSlots[k];
+    const H2 = Math.round(PH * W / PW);
     if (slot.cv.width !== W || slot.cv.height !== H2) { slot.cv.width = W; slot.cv.height = H2; slot.t?.dispose(); slot.t = null }
     paint(i, sd, slot.cv);
     // Texture déjà à la bonne taille : pas de mipmaps, qui mélangent avec une version réduite et floutent le texte
     if (!slot.t) { slot.t = tex(slot.cv); slot.t.generateMipmaps = false; slot.t.minFilter = THREE.LinearFilter } else slot.t.needsUpdate = true;
-    const m = (sd ? s.mB : s.mF).material as THREE.MeshStandardMaterial; m.map = slot.t; m.needsUpdate = true;
-    hiOn.push([s, sd]);
+    matOf(i, sd).map = slot.t; hiOn.push([i, sd]);
   });
 }
 
-/* ---------- déformation souple ---------- */
-const Pp = Array(n).fill(0), V = Array(n).fill(0), Tg = Array(n).fill(0), S = Array(n).fill(1), G = Array(n).fill(0);
-let drag: { i: number; dir: number; p: number; g: number } | null = null;
-function deform(i: number) {
-  const s = sheets[i], p = Pp[i];
-  const sig = `${p.toFixed(5)},${V[i].toFixed(3)},${S[i].toFixed(3)},${G[i].toFixed(3)},${Pp.filter((x) => x > .02 && x < .98).length}`;
-  if (sig === s.sig) return; s.sig = sig; // feuille immobile : rien à recalculer
-  const pos = s.geo.attributes.position.array as Float32Array, b = s.base;
-  const flex = s.stiff ? .12 : 1;
-  const bend = Math.sin(Math.PI * p) * (.75 + Math.min(1.1, Math.abs(V[i]) * .42)) * S[i] * flex;
-  const diag = G[i] * flex * .9;
-  const z0 = THICK + (n - i) * EPS + ((i + 1) * EPS - (n - i) * EPS) * p;
-  const th0 = Math.PI * p, ds = 1 / COLS;
-  for (let r = 0; r <= ROWS; r++) {
-    const y = b[(r * (COLS + 1)) * 3 + 1], yn = (y + H / 2) / H;
-    const rowF = Math.max(.15, 1 + diag * (yn - .5) * 2);
-    let x = 0, z = 0;
-    for (let c = 0; c <= COLS; c++) {
-      const k = (r * (COLS + 1) + c) * 3;
-      if (c > 0) { const sm = (c - .5) / COLS; let th = th0 - bend * rowF * Math.pow(sm, 1.6); th = Math.min(Math.PI, Math.max(0, th)); x += Math.cos(th) * ds; z += Math.sin(th) * ds }
-      pos[k] = x; pos[k + 1] = y; pos[k + 2] = z + z0;
-    }
-  }
-  s.geo.attributes.position.needsUpdate = true; s.geo.computeVertexNormals(); s.geo.computeBoundingSphere();
-}
-function blocks() {
-  let r = 0, l = 0; for (let i = 0; i < n; i++) { if (Pp[i] < .02) r++; else if (Pp[i] > .98) l++ }
-  const dr = THICK, dl = THICK;
-  blockR.scale.z = dr; blockR.position.z = dr / 2; blockL.scale.z = dl; blockL.position.z = dl / 2;
-  blockR.visible = r > 0; blockL.visible = l > 0;
-}
-
 /* ---------- pose du livre ---------- */
+const H = PAGE_H;
+const Pp = Array(n).fill(0), V = Array(n).fill(0), Tg = Array(n).fill(0), S = Array(n).fill(1);
+// Les feuilles du milieu suivent la simulation du papier ; les deux plats, rigides, un simple ressort.
+const sheet = Array.from({ length: n }, () => new Paper()), rigid = (i: number) => i === 0 || i === n - 1;
+let drag: { i: number; dir: number; p: number; s: number; y: number } | null = null;
 const mq = matchMedia('(max-width:700px)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let q: ReturnType<typeof setInterval>; // tourne plusieurs pages à la suite
 let cur = 0, side: 'left' | 'right' = 'right';
-const POSES: Record<string, number[]> = { closed: [-.5, -.42, -.5, -.07], center: [0, 0, 0, 0], right: [-.5, 0, 0, 0], left: [.5, 0, 0, 0], back: [.5, -.42, .5, .07] };
-const pz = { ox: -.5, rx: -.42, ry: -.5, rz: -.07 };
+// [x du livre, y du livre, rotation du livre sur la table, inclinaison de la table, pivot de la table]
+const POSES: Record<string, number[]> = {
+  closed: [-.47, .02, .17, -.55, .22], back: [.47, .02, -.17, -.55, -.22],
+  center: [0, 0, 0, -.1, 0], right: [-.5, 0, 0, -.06, 0], left: [.5, 0, 0, -.06, 0],
+};
+const pz = [...POSES.closed];
 function poseName() { if (cur === 0) return 'closed'; if (cur === n) return 'back'; return mq.matches ? side : 'center' }
 function fit() {
-  // Le canvas déborde de la scène en haut et en bas (EXTRA) : une page qui se soulève vers la caméra
-  // grossit et sortirait sinon du cadre. La caméra est cadrée sur la scène seule, comme avant.
-  const w = stage.clientWidth, h = stage.clientHeight, ex = Math.round(h * EXTRA), H2 = h + 2 * ex;
-  const cv = renderer.domElement; cv.style.top = -ex + 'px'; cv.style.height = H2 + 'px';
-  renderer.setSize(w, H2, false); camera.aspect = w / H2;
-  const needW = mq.matches ? .54 : (cur === 0 || cur === n) ? .64 : 1.06, needH = mq.matches ? .8 : .84, t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-  camera.userData.d = Math.max(needH / t, needW / (t * w / h)) + .08;
-  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(t * H2 / h)); camera.updateProjectionMatrix();
-  if (sheets.length) sharpen();
+  // Le canvas couvre toute la fenêtre (la table passe sous l'en-tête et les boutons), mais la caméra
+  // est cadrée sur la zone du livre : une page qui se soulève n'est donc jamais coupée.
+  const w = stage.clientWidth, h = stage.clientHeight, r = stage.getBoundingClientRect(), W = renderer.domElement.clientWidth, H2 = renderer.domElement.clientHeight;
+  if (!w || !h) return;
+  // Redimensionner recrée toute l'image : seulement si la fenêtre a vraiment changé
+  const size = W + 'x' + H2, resized = size !== lastSize; if (resized) { lastSize = size; renderer.setSize(W, H2, false) }
+  camera.aspect = w / h;
+  const closed = cur === 0 || cur === n;
+  const needW = closed ? (mq.matches ? .76 : .68) : mq.matches ? .54 : 1.2, needH = closed ? .8 : mq.matches ? .8 : .83, t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  camera.userData.d = Math.max(needH / t, needW / (t * w / h)) + TOP_Z;
+  camera.setViewOffset(w, h, -r.left, -r.top, W, H2);
+  wake(); if (resized) draw();
 }
+let lastSize = '';
 camera.userData.d = 5; camera.position.set(0, 0, 5);
 
-/* ---------- physique ---------- */
-let last = 0; const t0 = performance.now();
-function frame(ts: number) {
+/* ---------- animation : on ne calcule d'images que lorsque quelque chose bouge ---------- */
+let last = 0, running = false, spent = 0, count = 0, before = 0, locked = false, posed = false, polish: ReturnType<typeof setTimeout>;
+function wake() { clearTimeout(polish); if (!running) { running = true; last = 0; spent = count = 0; setRatio(motionRatio()); requestAnimationFrame(frame) } }
+// Le livre vient de s'arrêter : on redessine une fois les pages visibles et la scène en pleine définition
+function refine() { if (running || fly) return; sharpen(); setRatio(sharpRatio()); draw() }
+// Redessine sans lancer d'animation (un bouton qui s'enfonce, par exemple)
+function touch() { if (!running) draw() }
+// Si les images tardent, la définition en mouvement baisse d'un cran. Si cela n'accélère rien (téléphone bridé à
+// 30 images par seconde pour économiser la batterie), on revient à la définition d'avant.
+function pace() {
+  const mean = spent / count; spent = count = 0;
+  if (locked) return;
+  if (before && mean > before * .88) { ease /= .78; locked = true; setRatio(motionRatio()); return }
+  before = 0; if (mean > 21 && ease > .5) { before = mean; ease *= .78; setRatio(motionRatio()) }
+}
+function setRatio(r: number) { if (renderer.getPixelRatio() !== r) renderer.setPixelRatio(r) }
+const settled = () => !drag && Pp.every((p, i) => p === Tg[i] && sheet[i].still);
+
+/* ---------- « Lire la fiche » : la page se détache du livre et vient remplir l'écran ----------
+   La feuille volante part de la forme exacte de la page (sommet par sommet) et finit à plat devant la caméra.
+   Le bord extérieur part en premier : la page se décolle comme si on la tirait. Au retour, on joue le film à l'envers. */
+type Fly = { mesh: THREE.Mesh; from: Float32Array; i: number; sd: number; t: number; dir: 1 | -1; done: () => void };
+let fly: Fly | null = null;
+const veil = $('veil'), FLY = .95;
+const blank = (() => { const c = mkCanvas(64, 91), x = c.getContext('2d')!; x.fillStyle = PAPER; x.fillRect(0, 0, 64, 91); return tex(c) })();
+const store = { set(k: string, v: string) { try { sessionStorage.setItem(k, v) } catch { /* stockage bloqué : pas d'effet à l'arrivée */ } }, take(k: string) { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v } catch { return null } } };
+function takeOff(pi: number, dir: 1 | -1, done: () => void) {
+  land(); const i = Math.floor(pi / 2), sd = pi % 2; sharpen(); draw(); // la page est posée : sa géométrie est à jour
+  const src = sd ? model.leaves[i].mB : model.leaves[i].mF, mat = matOf(i, sd), geo = src.geometry.clone();
+  geo.applyMatrix4(src.matrixWorld);
+  const mesh = new THREE.Mesh(geo, mat.clone()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  mat.map = blank; fly = { mesh, from: Float32Array.from(geo.attributes.position.array), i, sd, t: dir > 0 ? 0 : 1, dir, done }; wake();
+}
+const chrome = (o: number) => document.querySelectorAll<HTMLElement>('.book-head, .foot').forEach((e) => { e.style.opacity = o === 1 ? '' : String(o) });
+// Retire la feuille volante et remet la page dans le livre
+function land() {
+  if (!fly) return; const { mesh, i, sd } = fly; fly = null; posed = false;
+  matOf(i, sd).map = (mesh.material as THREE.MeshStandardMaterial).map; scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); veil.style.opacity = '0'; chrome(1);
+}
+const corner = new THREE.Vector3(), eye = new THREE.Vector3();
+function flap() {
+  if (!fly) return; const { mesh, from, sd, t } = fly, pos = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv;
+  // Rectangle d'arrivée : face à la caméra, juste assez près pour déborder de l'écran
+  camera.updateMatrixWorld(); eye.copy(camera.position);
+  const at = (x: number, y: number) => { corner.set(x, y, .5).unproject(camera).sub(eye); return [corner.x / -corner.z, corner.y / -corner.z] };
+  const [l, b] = at(-1, -1), [r, u] = at(1, 1), q = Math.max(.3, .94 * Math.min(1 / (r - l), H / (u - b))), cx = eye.x + (l + r) / 2 * q, cy = eye.y + (b + u) / 2 * q, cz = eye.z - q;
+  for (let k = 0; k < pos.count; k++) {
+    const s = uv.getX(k), v = uv.getY(k), x = sd ? .5 - s : s - .5; // s = 0 à la reliure
+    const lag = .3 * (1 - s) + .08 * v, e = Math.min(1, Math.max(0, (t * 1.38 - lag))), m = e * e * e * (e * (e * 6 - 15) + 10);
+    const wob = Math.sin(Math.PI * m) * .05 * Math.sin(s * 5 + t * 7);
+    pos.setXYZ(k, from[k * 3] + (cx + x - from[k * 3]) * m, from[k * 3 + 1] + (cy + (v - .5) * H - from[k * 3 + 1]) * m, from[k * 3 + 2] + (cz - from[k * 3 + 2]) * m + wob + .002);
+  }
+  pos.needsUpdate = true; normals(mesh.geometry);
+  veil.style.opacity = String(Math.min(1, Math.max(0, (t - .68) / .24)));
+  chrome(Math.max(0, 1 - t / .3)); // l'en-tête et les boutons s'effacent devant la page
+}
+function openFiche(r: Region) {
+  if (fly) return; const pi = pageOf('p-' + r.fiche), href = r.href!;
+  if (reduce.matches || !visible().includes(pi) || !settled()) { location.assign(href); return }
+  const pre = document.createElement('link'); pre.rel = 'prefetch'; pre.href = href; document.head.append(pre);
+  takeOff(pi, 1, () => {
+    store.set('livre-fiche', new URL(href, location.href).pathname); store.set('livre-retour', r.fiche!);
+    history.replaceState(null, '', '#' + r.fiche); location.assign(href);
+  });
+}
+// Retour d'une fiche : le livre est déjà ouvert à la bonne page, et la feuille vient s'y reposer
+function comeBack(slug: string) {
+  const pi = pageOf('p-' + slug); if (pi < 0 || reduce.matches) return false;
+  if (!fly) { openAt(...spreadOf(pi)); veil.style.opacity = '1'; takeOff(pi, -1, land) } else { fly.dir = -1; fly.done = land; wake() }
+  return true;
+}
+// Livre ouvert d'emblée à un endroit, sans animation
+function openAt(at: number, sd: 'left' | 'right') {
+  clearInterval(q); cur = at; side = sd; for (let i = 0; i < n; i++) { sheet[i].set(Tg[i] = Pp[i] = i < at ? 1 : 0); V[i] = 0 }
+  posed = false; ui(); POSES[poseName()].forEach((v, i) => { pz[i] = v }); camera.position.z = camera.userData.d;
+}
+// Un bouton imprimé sur la page s'enfonce brièvement quand on le touche
+function press(pi: number, r: Region) {
+  if (!settled()) return; sharpen(); const k = visible().indexOf(pi), slot = hiSlots[k], key = hiKey; if (k < 0 || !slot.t) return;
+  const c = slot.cv.getContext('2d')!; c.fillStyle = 'rgba(181,83,46,.45)'; rr(c, r.x, r.y, r.w, r.h, 6); c.fill(); slot.t.needsUpdate = true; touch();
+  setTimeout(() => { if (hiKey !== key) return; paint(Math.floor(pi / 2), pi % 2, slot.cv); slot.t!.needsUpdate = true; touch() }, 190);
+}
+
+function step(real: number) {
   // Sur un appareil lent, la physique avance en plusieurs petits pas pour garder la même vitesse
-  const real = Math.min(.12, (ts - (last || ts)) / 1000) || .016; last = ts;
   const steps = Math.ceil(real / .02), dt = real / steps;
   for (let st = 0; st < steps; st++) physics(dt);
-  for (let i = 0; i < n; i++) deform(i);
-  blocks();
-  const tg = POSES[poseName()], k = reduce.matches ? 1 : Math.min(1, real * 3.2), fl = (cur === 0 || cur === n) && !reduce.matches ? Math.sin((ts - t0) / 900) * .035 : 0;
-  pz.ox += (tg[0] - pz.ox) * k; pz.rx += (tg[1] - pz.rx) * k; pz.ry += (tg[2] + fl - pz.ry) * k; pz.rz += (tg[3] - pz.rz) * k;
-  inner.position.x = pz.ox; pose.rotation.set(pz.rx, pz.ry, pz.rz);
-  const d = camera.userData.d; camera.position.z += (d - camera.position.z) * k; camera.position.y = 0; camera.lookAt(0, 0, 0); // caméra droite : la page ouverte, à plat, est vue de face
+  const tg = POSES[poseName()], k = reduce.matches ? 1 : 1 - Math.exp(-real * 3.6); let rest = settled();
+  const near = (a: number, b: number) => { if (Math.abs(a - b) < .0004) return b; rest = false; return a + (b - a) * k };
+  for (let i = 0; i < pz.length; i++) pz[i] = near(pz[i], tg[i]);
+  camera.position.z = near(camera.position.z, camera.userData.d);
+  if (fly) {
+    fly.t = Math.min(1, Math.max(0, fly.t + fly.dir * real / FLY)); rest = false;
+    if (fly.t === (fly.dir > 0 ? 1 : 0)) { rest = true; const f = fly.done; fly.done = () => {}; f() }
+  }
+  return rest;
+}
+function draw() {
+  // Formes et ombres ne sont recalculées que si une page ou le livre a bougé depuis la dernière image
+  const still = settled(); if (!still || !posed) model.update(Pp, V, S, sheet);
+  const place = pz[0] + ',' + pz[1] + ',' + pz[2]; if (!still || !posed || fly || place !== lastPlace) renderer.shadowMap.needsUpdate = true;
+  posed = still; lastPlace = place;
+  inner.position.set(pz[0], pz[1], 0); inner.rotation.z = pz[2]; pose.rotation.set(pz[3], pz[4], 0); flap();
   renderer.render(scene, camera);
-  requestAnimationFrame(frame);
+}
+let lastPlace = '';
+function frame(ts: number) {
+  if (last && ts - last < 250) { spent += ts - last; count++ }
+  const real = Math.min(.12, (ts - (last || ts)) / 1000) || .016; last = ts;
+  const rest = step(real);
+  if (count >= 14) pace();
+  draw();
+  if (rest) { running = false; polish = setTimeout(refine, 90) } else requestAnimationFrame(frame);
 }
 function physics(dt: number) {
   for (let i = 0; i < n; i++) {
-    if (drag && drag.i === i) {
-      const np = Pp[i] + (drag.p - Pp[i]) * Math.min(1, dt * 20); V[i] = (np - Pp[i]) / dt; Pp[i] = np;
-      S[i] += (-drag.dir - S[i]) * Math.min(1, dt * 9); G[i] += (drag.g - G[i]) * Math.min(1, dt * 9);
-    } else if (reduce.matches) { Pp[i] = Tg[i]; V[i] = 0; S[i] = 1; G[i] = 0 }
-    else {
-      const a = (Tg[i] - Pp[i]) * 80 - V[i] * 15; V[i] += a * dt; Pp[i] += V[i] * dt;
+    const held = drag && drag.i === i ? drag : null;
+    if (reduce.matches) { if (held) { Pp[i] = held.p; sheet[i].u.fill(held.p) } else sheet[i].set(Pp[i] = Tg[i]); V[i] = 0; S[i] = 1; continue }
+    if (!rigid(i)) { if (held) sheet[i].hold(held.s, held.y, held.p); sheet[i].step(dt); continue }
+    if (held) {
+      const np = Pp[i] + (held.p - Pp[i]) * Math.min(1, dt * 20); V[i] = (np - Pp[i]) / dt; Pp[i] = np;
+      S[i] += (-held.dir - S[i]) * Math.min(1, dt * 9);
+    } else {
+      // Un plat est plus lourd qu'une page : il tourne plus lentement
+      V[i] += ((Tg[i] - Pp[i]) * 42 - V[i] * 12) * dt; Pp[i] += V[i] * dt;
       if (Pp[i] < 0) { Pp[i] = 0; V[i] = 0 } if (Pp[i] > 1) { Pp[i] = 1; V[i] = 0 }
-      S[i] += ((V[i] >= 0 ? 1 : -1) - S[i]) * Math.min(1, dt * 5); G[i] += (0 - G[i]) * Math.min(1, dt * 2.5);
-      if (Math.abs(Tg[i] - Pp[i]) < .001 && Math.abs(V[i]) < .01) { Pp[i] = Tg[i]; V[i] = 0 }
-      if (Math.abs(S[i]) > .999) S[i] = Math.sign(S[i]); if (Math.abs(G[i]) < .001) G[i] = 0;
+      S[i] += ((V[i] >= 0 ? 1 : -1) - S[i]) * Math.min(1, dt * 5);
+      if (Math.abs(Tg[i] - Pp[i]) < .001 && Math.abs(V[i]) < .02) { Pp[i] = Tg[i]; V[i] = 0 }
     }
+    sheet[i].u.fill(Pp[i]);
   }
+  if (reduce.matches) return;
+  for (let i = 0; i < n - 1; i++) Paper.separate(sheet[i], sheet[i + 1]);
+  for (let i = 1; i < n - 1; i++) { const s = sheet[i]; Pp[i] = s.still ? s.target : s.mean(); V[i] = s.speed() }
 }
 
 /* ---------- navigation ---------- */
@@ -550,8 +664,9 @@ function visible(): number[] {
 }
 const linksBox = $('links');
 function ui() {
-  const vis = visible();
+  const vis = visible(); around();
   $('label').textContent = cur === 0 ? T.open : vis.map((p) => pages[p].short).join(' · ');
+  $('ctrl').style.setProperty('--done', String(cur === 0 ? 0 : (vis[vis.length - 1] + 1) / pages.length)); // avancée dans le livre
   ($('prev') as HTMLButtonElement).disabled = cur === 0; ($('next') as HTMLButtonElement).disabled = cur === n;
   // Liens de la page visible, aussi en HTML : utilisables au clavier et par les lecteurs d'écran
   linksBox.replaceChildren(...vis.flatMap((p) => {
@@ -562,6 +677,7 @@ function ui() {
     g.append(...regs.map((r) => {
       const a = document.createElement('a'); a.textContent = r.label!.replace(' →', '');
       a.href = r.mail ? '#contact' : r.href!; if (/^https?:/.test(r.href!)) { a.target = '_blank'; a.rel = 'noopener' }
+      if (r.fiche) a.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openRegion(r) });
       if (r.mail) a.addEventListener('click', (e) => { e.preventDefault(); openRegion(r) });
       return a;
     }));
@@ -569,12 +685,11 @@ function ui() {
   }));
   fit();
 }
-function turn(i: number, t: number) { Tg[i] = t }
-function next() { if (cur === n) return; if (mq.matches && cur > 0 && side === 'left') { side = 'right'; return ui() } turn(cur, 1); cur++; side = 'left'; ui() }
-function prev() { if (cur === 0) return; if (mq.matches && cur < n && side === 'right') { side = 'left'; return ui() } cur--; turn(cur, 0); side = 'right'; ui() }
-let q: ReturnType<typeof setInterval>;
+function turn(i: number, t: number) { posed = false; Tg[i] = t; if (!rigid(i)) sheet[i].turn(t); wake() }
+function next() { if (fly || cur === n) return; if (mq.matches && cur > 0 && side === 'left') { side = 'right'; return ui() } turn(cur, 1); cur++; side = 'left'; ui() }
+function prev() { if (fly || cur === 0) return; if (mq.matches && cur < n && side === 'right') { side = 'left'; return ui() } cur--; turn(cur, 0); side = 'right'; ui() }
 function go(t: number, sd: 'left' | 'right' = 'left') {
-  clearInterval(q);
+  if (fly) return; clearInterval(q);
   const step = () => { if (cur === t) { clearInterval(q); side = sd; ui(); return } if (cur < t) { turn(cur, 1); cur++; side = 'left' } else { cur--; turn(cur, 0); side = 'right' } ui() };
   step(); q = setInterval(step, reduce.matches ? 0 : 170);
 }
@@ -583,6 +698,7 @@ function openRegion(r: Region) {
   if (r.go !== undefined) return goPage(r.go);
   if (r.mail) { location.href = `mailto:${D.contact.user}@${D.contact.domain}`; return }
   if (!r.href) return;
+  if (r.fiche) return openFiche(r);
   // Un vrai lien cliqué : marche aussi là où window.open est bloqué
   const a = document.createElement('a'); a.href = r.href;
   if (/^https?:/.test(r.href)) { a.target = '_blank'; a.rel = 'noopener' }
@@ -596,35 +712,39 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function cast(e: PointerEvent) { const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera) }
 type Hit = { i: number; sd: number; tab?: boolean; reg?: Region };
 function pick(e: PointerEvent): Hit | null {
-  cast(e); const hits = ray.intersectObjects(sheets.flatMap((s) => [s.mF, s.mB]), false);
-  for (const h of hits) {
-    const { i, side: sd } = h.object.userData as { i: number; side: number }, u = h.uv!.x, v = h.uv!.y;
-    const lx = (sd ? 1 - u : u) * PW, ly = (1 - v) * (PH + BAND);
-    if (ly < BAND) { const mk = MARKS[i]; if (mk) { const tx = (sd ? 1 - mk.x - TABW : mk.x) * PW; if (lx >= tx && lx <= tx + TABW * PW) return { i, sd, tab: true } } continue }
-    const reg = (regions[i * 2 + sd] || []).find((R) => lx >= R.x && lx <= R.x + R.w && ly - BAND >= R.y && ly - BAND <= R.y + R.h);
-    return { i, sd, reg };
-  }
-  return null;
+  cast(e); const hit = ray.intersectObjects(model.pickables.filter((o) => o.visible), false)[0]; if (!hit) return null;
+  const { i, side: sd, tab, board, spine } = hit.object.userData as { i: number; side: number; tab?: boolean; board?: boolean; spine?: boolean };
+  if (spine) return cur === 0 ? { i: 0, sd: 0 } : cur === n ? { i: n - 1, sd: 1 } : null;
+  if (tab) return { i, sd, tab: true };
+  // Livre ouvert, le bord d'un plat qui dépasse compte comme la page posée dessus
+  if (board && cur > 0 && cur < n) return i === 0 ? { i: cur - 1, sd: 1 } : { i: cur, sd: 0 };
+  const u = hit.uv!.x, lx = (sd ? 1 - u : u) * PW, ly = (1 - hit.uv!.y) * PH;
+  return { i, sd, reg: (regions[i * 2 + sd] || []).find((R) => lx >= R.x && lx <= R.x + R.w && ly >= R.y && ly <= R.y + R.h) };
 }
 function local(e: PointerEvent) {
   cast(e); inner.updateMatrixWorld(); const inv = new THREE.Matrix4().copy(inner.matrixWorld).invert(); const r = ray.ray.clone().applyMatrix4(inv);
-  const t = -r.origin.z / r.direction.z; return t > 0 ? r.origin.clone().add(r.direction.clone().multiplyScalar(t)) : null;
+  const t = (TOP_Z - r.origin.z) / r.direction.z; return t > 0 ? r.origin.clone().add(r.direction.clone().multiplyScalar(t)) : null;
 }
 let pd: { x: number; y: number; h: Hit | null; dir: number; i: number; gx: number; gy: number } | null = null;
 stage.addEventListener('pointerdown', (e) => {
-  if (e.button > 0) return; const h = pick(e); let dir = 0; const i = h ? h.i : -1;
+  if (e.button > 0 || fly) return; const h = pick(e); let dir = 0; const i = h ? h.i : -1;
   if (h && !h.tab) { if (i === cur && cur < n && (!mq.matches || cur === 0 || side === 'right')) dir = 1; else if (i === cur - 1 && (!mq.matches || cur === n || side === 'left')) dir = -1 }
   const L = local(e); pd = { x: e.clientX, y: e.clientY, h, dir, i, gx: L ? Math.max(-.98, Math.min(.98, L.x)) : dir, gy: L ? (L.y + H / 2) / H : .5 }; stage.setPointerCapture(e.pointerId);
 });
+let hover: PointerEvent | null = null;
 stage.addEventListener('pointermove', (e) => {
-  if (!pd) { const h = pick(e); stage.style.cursor = h && (h.tab || h.reg) ? 'pointer' : 'grab'; return }
+  if (!pd) {
+    // Survol : au plus une recherche par image, et aucune pendant qu'une page tourne
+    if (!hover && !running) requestAnimationFrame(() => { const at = hover; hover = null; if (!at || pd || running) return; const h = pick(at); stage.style.cursor = h && (h.tab || h.reg) ? 'pointer' : 'grab' });
+    hover = running ? null : e; return;
+  }
   const dx = e.clientX - pd.x;
-  if (!drag && pd.dir && Math.abs(dx) > 6 && Math.sign(dx) === -pd.dir) { drag = { i: pd.i, dir: pd.dir, p: Pp[pd.i], g: 0 }; stage.style.cursor = 'grabbing' }
+  if (!drag && pd.dir && Math.abs(dx) > 6 && Math.sign(dx) === -pd.dir) { drag = { i: pd.i, dir: pd.dir, p: Pp[pd.i], s: Math.abs(pd.gx), y: pd.gy }; wake(); stage.style.cursor = 'grabbing' }
   if (drag) {
     const L = local(e); if (L) {
       // la page suit le doigt depuis l'endroit où on l'a attrapée
       const sg = drag.dir, lx = Math.max(-1, Math.min(1, L.x)) * sg, g0 = Math.acos(pd.gx * sg), qq = Math.max(0, Math.min(1, (Math.acos(lx) - g0) / (Math.PI - g0)));
-      drag.p = sg > 0 ? qq : 1 - qq; drag.g = Math.max(-1, Math.min(1, (pd.gy - .5) * 2.2));
+      drag.p = sg > 0 ? qq : 1 - qq; wake();
     }
   }
 });
@@ -639,14 +759,14 @@ function release(e: PointerEvent) {
     else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && pd.h) {
       const h = pd.h;
       if (h.tab) goPage(MARKS[h.i].page);
-      else if (h.reg && cur > 0 && cur < n || h.reg && h.reg.mail) openRegion(h.reg!);
+      else if (h.reg && cur > 0 && cur < n || h.reg && h.reg.mail) { press(h.i * 2 + h.sd, h.reg!); openRegion(h.reg!) }
       else (h.i < cur ? prev : next)();
     }
   }
   pd = null;
 }
 stage.addEventListener('pointerup', release); stage.addEventListener('pointercancel', release);
-new ResizeObserver(fit).observe(stage); mq.addEventListener('change', ui);
+new ResizeObserver(fit).observe(stage); addEventListener('resize', fit); mq.addEventListener('change', ui);
 
 /* ---------- liens profonds : /#travaux, /#contact, /#<projet> ---------- */
 const HASH: Record<string, string> = { travaux: D.projects[0] ? 'p-' + D.projects[0].slug : 'about', work: D.projects[0] ? 'p-' + D.projects[0].slug : 'about', 'a-propos': 'about', about: 'about', parcours: 'path', background: 'path', competences: 'skills', skills: 'skills', contact: 'contact', sommaire: 'toc' };
@@ -657,12 +777,32 @@ function fromHash() {
 addEventListener('hashchange', fromHash);
 
 /* ---------- démarrage ---------- */
-repaint(); ui(); $('load').remove();
-for (let i = 0; i < n; i++) deform(i);
-requestAnimationFrame(frame);
-fromHash();
+camera.position.z = 0; repaint(); ui(); camera.position.z = camera.userData.d; $('load').remove();
+// Au retour d'une fiche, on attend que les pages soient dessinées avant de reposer la feuille
+const retour = store.take('livre-retour'), back = retour && retour === location.hash.slice(1) && pageOf('p-' + retour) >= 0 && !reduce.matches ? retour : null;
+if (back) { veil.style.opacity = '1'; openAt(...spreadOf(pageOf('p-' + back))) } else fromHash();
+addEventListener('pageshow', (e) => { if (e.persisted && fly) { store.take('livre-retour'); comeBack(pages[fly.i * 2 + fly.sd].id.slice(2)) } });
 Promise.all([
   ...[[400, SANS], [700, SANS], [500, SLAB], [700, SLAB]].map(([w, f]) => document.fonts.load(F(+w, 40, f as string))),
   loadImg('menuiserie', '/photos/range-buches-apres.jpg'),
-]).then(() => { repaint(); ui() }, () => { repaint(); ui() });
-(window as unknown as Record<string, unknown>).__book = { next, prev, go, goPage, pages, Pp };
+  loadImg('chene', '/livre/chene.webp').then(() => { wood = imgs['chene'] ?? null; if (wood) { table.setWood(wood as HTMLImageElement); wake() } }),
+]).catch(() => {}).then(() => {
+  repaint(); ui(); if (back) comeBack(back);
+  // Montre une fois à la carte graphique les feuilles encore cachées, sans rien en dessiner : elle prépare
+  // leurs matières maintenant, et la première page tournée ne l'attend pas
+  const hidden = model.leaves.flatMap((l) => [l.mF, l.mB]).filter((m) => !m.visible);
+  for (const m of hidden) { const mt = m.material as THREE.MeshStandardMaterial; mt.emissiveMap = mt.map; m.visible = true; m.geometry.setDrawRange(0, 0) }
+  renderer.render(scene, camera);
+  for (const m of hidden) { m.visible = false; m.geometry.setDrawRange(0, Infinity) }
+  prepare();
+});
+(window as unknown as Record<string, unknown>).__book = { next, prev, go, goPage, pages, Pp,
+  // Pour les captures : fige le livre dans un état donné, sans attendre l'animation
+  snap(at: number, sd: 'left' | 'right' = 'left', part = 0, vel = 0) {
+    openAt(at, sd); if (part) { Pp[at] = part; V[at] = vel; S[at] = 1 } running = true; sharpen(); setRatio(sharpRatio()); draw();
+  },
+  // Avance la simulation d'un certain temps puis dessine une image
+  film(sec: number, hold?: [number, number, number, number]) { for (let t = 0; t < sec; t += 1 / 60) { if (hold) sheet[hold[0]].hold(hold[1], hold[2], hold[3]); step(1 / 60) } if (settled()) sharpen(); setRatio(sharpRatio()); draw(); return [settled(), ...Pp] },
+  // Même chose sans dessiner, et accès au modèle : pour mesurer que rien ne traverse les plats
+  advance(sec: number) { for (let t = 0; t < sec - 1e-6; t += 1 / 60) step(1 / 60); model.update(Pp, V, S, sheet); posed = false }, model,
+  comeBack, flyAt(slug: string, t: number) { if (!fly) takeOff(pageOf('p-' + slug), 1, () => {}); fly!.t = t; running = true; draw() } };
