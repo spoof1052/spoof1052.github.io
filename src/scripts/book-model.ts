@@ -151,8 +151,8 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
   /* onglets collés au bord des feuilles */
   const tabs = Object.entries(marks).map(([k, mk]) => {
     const i = +k, g = new Grid(8, 1), cv = document.createElement('canvas'); cv.width = 384; cv.height = Math.round(384 * (TAB_H + .02) / TAB_W);
-    const tF = new THREE.CanvasTexture(cv); tF.colorSpace = THREE.SRGBColorSpace; tF.anisotropy = 8;
-    const tB = tF.clone(); tB.wrapS = THREE.RepeatWrapping; tB.repeat.x = -1;
+    // Deux textures distinctes : un clone partagerait sa source et raterait la mise à jour après le chargement des polices
+    const [tF, tB] = [0, 1].map(() => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }); tB.wrapS = THREE.RepeatWrapping; tB.repeat.x = -1;
     const ms = [[tF, THREE.FrontSide], [tB, THREE.BackSide]].map(([t, side]) => { const m = add(new THREE.Mesh(g.geo, new THREE.MeshStandardMaterial({ map: t as THREE.Texture, side: side as THREE.Side, alphaTest: .5, roughness: .6 }))); m.userData = { i, side: side === THREE.BackSide ? 1 : 0, tab: true }; pickables.push(m); return m });
     const paint = () => { const c = cv.getContext('2d')!; c.clearRect(0, 0, cv.width, cv.height); drawTab(c, mk, cv.width, cv.height); tF.needsUpdate = tB.needsUpdate = true };
     return { i, mk, g, ms, paint };

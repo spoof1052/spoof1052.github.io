@@ -36,6 +36,10 @@ const otherLang = lang === 'fr' ? 'en' : 'fr';
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_GB'} />
     <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // Posé par le livre quand on clique sur « Lire la fiche » : joue l'arrivée une seule fois
+      try { if (sessionStorage.getItem('livre-fiche') === location.pathname) document.documentElement.classList.add('from-book'); sessionStorage.removeItem('livre-fiche'); } catch {}
+    </script>
   </head>
   <body class="min-h-screen bg-oak text-graphite">
     <header class="absolute inset-x-0 top-0 z-30">

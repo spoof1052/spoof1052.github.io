@@ -13,6 +13,7 @@
   --color-ivory: #F4EBDD;
   --color-pencil: #23476E;
   --color-walnut: #4E3F2C;
+  --color-paper: #F4E4CB;
   --font-slab: "Zilla Slab", Rockwell, Georgia, serif;
   --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -37,6 +38,21 @@ body { margin: 0; -webkit-font-smoothing: antialiased; }
   .reveal-line { animation: none; opacity: 1; transform: none; }
   .press:active { transform: none; }
 }
+
+/* Arrivée depuis le livre : la page qu'on vient de détacher remplit l'écran, puis la fiche s'imprime dessus */
+@media (prefers-reduced-motion: no-preference) {
+  .from-book body { animation: paper-to-oak 900ms ease-out both; }
+  .from-book main > section { animation: ink-down 700ms var(--ease-drawer) 60ms both; }
+  .from-book body > header { animation: fade-in 400ms ease-out 450ms both; }
+  .from-book main > section > div > * { animation: rise 600ms var(--ease-out) 280ms both; }
+  .from-book main > section > div > :nth-child(2) { animation-delay: 350ms; }
+  .from-book main > section > div > :nth-child(3) { animation-delay: 430ms; }
+  .from-book main > section > div > :nth-child(4) { animation-delay: 510ms; }
+  .from-book main > div { animation: rise 650ms var(--ease-out) 520ms both; }
+}
+@keyframes paper-to-oak { from { background-color: var(--color-paper); } }
+@keyframes ink-down { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } }
 
 /* Texte long des fiches projet */
 .prose-atelier h2 { font-family: var(--font-slab); font-weight: 700; font-size: 1.75rem; line-height: 1.15; margin: 2.5rem 0 0.75rem; }

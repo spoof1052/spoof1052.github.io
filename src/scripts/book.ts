@@ -34,7 +34,7 @@ const SLAB = '"Zilla Slab", Rockwell, Georgia, serif', SANS = '"Atkinson Hyperle
 /* ---------- mise en page d'une page : 1024 × 1454, onglets à part ---------- */
 const PW = 1024, PH = 1454, PAD = 88;
 type Ctx = CanvasRenderingContext2D;
-type Region = { x: number; y: number; w: number; h: number; go?: number; href?: string; mail?: boolean; label?: string; group?: string };
+type Region = { x: number; y: number; w: number; h: number; go?: number; href?: string; mail?: boolean; label?: string; group?: string; fiche?: string };
 const F = (w: number, s: number, fam = SANS) => `${w} ${s}px ${fam}`;
 
 function wrap(c: Ctx, t: string, x: number, y: number, maxW: number, size: number, w: number, lh: number, col: string, fam = SANS) {
@@ -293,7 +293,7 @@ D.projects.forEach((p) => pages.push({
     y = tags(c, st, PAD, y - 12 * k, k * 1.12);
     let x = PAD; const by = Math.max(y + 24 * k, PH - 250);
     const bs = 31 * Math.min(1, k + .1);
-    x = button(c, R, T.read + ' →', x, by, true, { href: p.href, group: kick }, bs);
+    x = button(c, R, T.read + ' →', x, by, true, { href: p.href, group: kick, fiche: p.slug }, bs);
     if (p.demo) x = button(c, R, T.demo, x, by, false, { href: p.demo, group: kick }, bs);
     if (p.repo) button(c, R, T.code, x, by, false, { href: p.repo, group: kick }, bs);
     num(c, side, numbered.get('p-' + p.slug)!); return by + bs * 2.2;
@@ -401,7 +401,7 @@ renderer.setPixelRatio(SHARP); renderer.shadowMap.enabled = true; renderer.shado
 renderer.toneMapping = THREE.NeutralToneMapping;
 stage.prepend(renderer.domElement);
 const FOV = 22; // champ vertical de la zone du livre
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, .5, 40);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, .25, 40);
 scene.background = new THREE.Color(0xb08d5f); scene.environment = createRoom(renderer); scene.environmentIntensity = .62;
 // « pose » incline la table entière (comme si on déplaçait la caméra) ; « inner » place le livre sur la table
 const pose = new THREE.Group(), inner = new THREE.Group(); pose.add(inner); scene.add(pose);
@@ -473,6 +473,7 @@ const Pp = Array(n).fill(0), V = Array(n).fill(0), Tg = Array(n).fill(0), S = Ar
 let drag: { i: number; dir: number; p: number; g: number } | null = null;
 const mq = matchMedia('(max-width:700px)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let q: ReturnType<typeof setInterval>; // tourne plusieurs pages à la suite
 let cur = 0, side: 'left' | 'right' = 'right';
 // [x du livre, y du livre, rotation du livre sur la table, inclinaison de la table, pivot de la table]
 const POSES: Record<string, number[]> = {
@@ -500,6 +501,72 @@ let last = 0, running = false, slow = false, spent = 0, count = 0;
 function wake() { if (!running) { running = true; last = 0; spent = count = 0; if (slow) setRatio(FAST); requestAnimationFrame(frame) } }
 function setRatio(r: number) { if (renderer.getPixelRatio() !== r) renderer.setPixelRatio(r) }
 const settled = () => !drag && Pp.every((p, i) => p === Tg[i]);
+
+/* ---------- « Lire la fiche » : la page se détache du livre et vient remplir l'écran ----------
+   La feuille volante part de la forme exacte de la page (sommet par sommet) et finit à plat devant la caméra.
+   Le bord extérieur part en premier : la page se décolle comme si on la tirait. Au retour, on joue le film à l'envers. */
+type Fly = { mesh: THREE.Mesh; from: Float32Array; i: number; sd: number; t: number; dir: 1 | -1; done: () => void };
+let fly: Fly | null = null;
+const veil = $('veil'), FLY = .95;
+const blank = (() => { const c = mkCanvas(64, 91), x = c.getContext('2d')!; x.fillStyle = PAPER; x.fillRect(0, 0, 64, 91); return tex(c) })();
+const store = { set(k: string, v: string) { try { sessionStorage.setItem(k, v) } catch { /* stockage bloqué : pas d'effet à l'arrivée */ } }, take(k: string) { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v } catch { return null } } };
+function takeOff(pi: number, dir: 1 | -1, done: () => void) {
+  land(); const i = Math.floor(pi / 2), sd = pi % 2; sharpen(); draw(); // la page est posée : sa géométrie est à jour
+  const src = sd ? model.leaves[i].mB : model.leaves[i].mF, mat = matOf(i, sd), geo = src.geometry.clone();
+  geo.applyMatrix4(src.matrixWorld);
+  const mesh = new THREE.Mesh(geo, mat.clone()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  mat.map = blank; fly = { mesh, from: Float32Array.from(geo.attributes.position.array), i, sd, t: dir > 0 ? 0 : 1, dir, done }; wake();
+}
+const chrome = (o: number) => document.querySelectorAll<HTMLElement>('.book-head, .foot').forEach((e) => { e.style.opacity = o === 1 ? '' : String(o) });
+// Retire la feuille volante et remet la page dans le livre
+function land() {
+  if (!fly) return; const { mesh, i, sd } = fly; fly = null;
+  matOf(i, sd).map = (mesh.material as THREE.MeshStandardMaterial).map; scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); veil.style.opacity = '0'; chrome(1);
+}
+const corner = new THREE.Vector3(), eye = new THREE.Vector3();
+function flap() {
+  if (!fly) return; const { mesh, from, sd, t } = fly, pos = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv;
+  // Rectangle d'arrivée : face à la caméra, juste assez près pour déborder de l'écran
+  camera.updateMatrixWorld(); eye.copy(camera.position);
+  const at = (x: number, y: number) => { corner.set(x, y, .5).unproject(camera).sub(eye); return [corner.x / -corner.z, corner.y / -corner.z] };
+  const [l, b] = at(-1, -1), [r, u] = at(1, 1), q = Math.max(.3, .94 * Math.min(1 / (r - l), H / (u - b))), cx = eye.x + (l + r) / 2 * q, cy = eye.y + (b + u) / 2 * q, cz = eye.z - q;
+  for (let k = 0; k < pos.count; k++) {
+    const s = uv.getX(k), v = uv.getY(k), x = sd ? .5 - s : s - .5; // s = 0 à la reliure
+    const lag = .3 * (1 - s) + .08 * v, e = Math.min(1, Math.max(0, (t * 1.38 - lag))), m = e * e * e * (e * (e * 6 - 15) + 10);
+    const wob = Math.sin(Math.PI * m) * .05 * Math.sin(s * 5 + t * 7);
+    pos.setXYZ(k, from[k * 3] + (cx + x - from[k * 3]) * m, from[k * 3 + 1] + (cy + (v - .5) * H - from[k * 3 + 1]) * m, from[k * 3 + 2] + (cz - from[k * 3 + 2]) * m + wob + .002);
+  }
+  pos.needsUpdate = true; mesh.geometry.computeVertexNormals();
+  veil.style.opacity = String(Math.min(1, Math.max(0, (t - .68) / .24)));
+  chrome(Math.max(0, 1 - t / .3)); // l'en-tête et les boutons s'effacent devant la page
+}
+function openFiche(r: Region) {
+  if (fly) return; const pi = pageOf('p-' + r.fiche), href = r.href!;
+  if (reduce.matches || !visible().includes(pi) || !settled()) { location.assign(href); return }
+  const pre = document.createElement('link'); pre.rel = 'prefetch'; pre.href = href; document.head.append(pre);
+  takeOff(pi, 1, () => {
+    store.set('livre-fiche', new URL(href, location.href).pathname); store.set('livre-retour', r.fiche!);
+    history.replaceState(null, '', '#' + r.fiche); location.assign(href);
+  });
+}
+// Retour d'une fiche : le livre est déjà ouvert à la bonne page, et la feuille vient s'y reposer
+function comeBack(slug: string) {
+  const pi = pageOf('p-' + slug); if (pi < 0 || reduce.matches) return false;
+  if (!fly) { openAt(...spreadOf(pi)); veil.style.opacity = '1'; takeOff(pi, -1, land) } else { fly.dir = -1; fly.done = land; wake() }
+  return true;
+}
+// Livre ouvert d'emblée à un endroit, sans animation
+function openAt(at: number, sd: 'left' | 'right') {
+  clearInterval(q); cur = at; side = sd; for (let i = 0; i < n; i++) { Tg[i] = Pp[i] = i < at ? 1 : 0; V[i] = 0 }
+  ui(); POSES[poseName()].forEach((v, i) => { pz[i] = v }); camera.position.z = camera.userData.d;
+}
+// Un bouton imprimé sur la page s'enfonce brièvement quand on le touche
+function press(pi: number, r: Region) {
+  const k = visible().indexOf(pi), slot = hiSlots[k]; if (k < 0 || !slot.t) return;
+  const c = slot.cv.getContext('2d')!; c.fillStyle = 'rgba(181,83,46,.45)'; rr(c, r.x, r.y, r.w, r.h, 6); c.fill(); slot.t.needsUpdate = true; wake();
+  setTimeout(() => { paint(Math.floor(pi / 2), pi % 2, slot.cv); slot.t!.needsUpdate = true; wake() }, 190);
+}
+
 function step(real: number) {
   // Sur un appareil lent, la physique avance en plusieurs petits pas pour garder la même vitesse
   const steps = Math.ceil(real / .02), dt = real / steps;
@@ -508,11 +575,15 @@ function step(real: number) {
   const near = (a: number, b: number) => { if (Math.abs(a - b) < .0004) return b; rest = false; return a + (b - a) * k };
   for (let i = 0; i < pz.length; i++) pz[i] = near(pz[i], tg[i]);
   camera.position.z = near(camera.position.z, camera.userData.d);
+  if (fly) {
+    fly.t = Math.min(1, Math.max(0, fly.t + fly.dir * real / FLY)); rest = false;
+    if (fly.t === (fly.dir > 0 ? 1 : 0)) { rest = true; const f = fly.done; fly.done = () => {}; f() }
+  }
   return rest;
 }
 function draw() {
   model.update(Pp, V, S, G);
-  inner.position.set(pz[0], pz[1], 0); inner.rotation.z = pz[2]; pose.rotation.set(pz[3], pz[4], 0);
+  inner.position.set(pz[0], pz[1], 0); inner.rotation.z = pz[2]; pose.rotation.set(pz[3], pz[4], 0); flap();
   renderer.render(scene, camera);
 }
 function frame(ts: number) {
@@ -560,6 +631,7 @@ function ui() {
     g.append(...regs.map((r) => {
       const a = document.createElement('a'); a.textContent = r.label!.replace(' →', '');
       a.href = r.mail ? '#contact' : r.href!; if (/^https?:/.test(r.href!)) { a.target = '_blank'; a.rel = 'noopener' }
+      if (r.fiche) a.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openRegion(r) });
       if (r.mail) a.addEventListener('click', (e) => { e.preventDefault(); openRegion(r) });
       return a;
     }));
@@ -568,11 +640,10 @@ function ui() {
   fit();
 }
 function turn(i: number, t: number) { Tg[i] = t; wake() }
-function next() { if (cur === n) return; if (mq.matches && cur > 0 && side === 'left') { side = 'right'; return ui() } turn(cur, 1); cur++; side = 'left'; ui() }
-function prev() { if (cur === 0) return; if (mq.matches && cur < n && side === 'right') { side = 'left'; return ui() } cur--; turn(cur, 0); side = 'right'; ui() }
-let q: ReturnType<typeof setInterval>;
+function next() { if (fly || cur === n) return; if (mq.matches && cur > 0 && side === 'left') { side = 'right'; return ui() } turn(cur, 1); cur++; side = 'left'; ui() }
+function prev() { if (fly || cur === 0) return; if (mq.matches && cur < n && side === 'right') { side = 'left'; return ui() } cur--; turn(cur, 0); side = 'right'; ui() }
 function go(t: number, sd: 'left' | 'right' = 'left') {
-  clearInterval(q);
+  if (fly) return; clearInterval(q);
   const step = () => { if (cur === t) { clearInterval(q); side = sd; ui(); return } if (cur < t) { turn(cur, 1); cur++; side = 'left' } else { cur--; turn(cur, 0); side = 'right' } ui() };
   step(); q = setInterval(step, reduce.matches ? 0 : 170);
 }
@@ -581,6 +652,7 @@ function openRegion(r: Region) {
   if (r.go !== undefined) return goPage(r.go);
   if (r.mail) { location.href = `mailto:${D.contact.user}@${D.contact.domain}`; return }
   if (!r.href) return;
+  if (r.fiche) return openFiche(r);
   // Un vrai lien cliqué : marche aussi là où window.open est bloqué
   const a = document.createElement('a'); a.href = r.href;
   if (/^https?:/.test(r.href)) { a.target = '_blank'; a.rel = 'noopener' }
@@ -609,7 +681,7 @@ function local(e: PointerEvent) {
 }
 let pd: { x: number; y: number; h: Hit | null; dir: number; i: number; gx: number; gy: number } | null = null;
 stage.addEventListener('pointerdown', (e) => {
-  if (e.button > 0) return; const h = pick(e); let dir = 0; const i = h ? h.i : -1;
+  if (e.button > 0 || fly) return; const h = pick(e); let dir = 0; const i = h ? h.i : -1;
   if (h && !h.tab) { if (i === cur && cur < n && (!mq.matches || cur === 0 || side === 'right')) dir = 1; else if (i === cur - 1 && (!mq.matches || cur === n || side === 'left')) dir = -1 }
   const L = local(e); pd = { x: e.clientX, y: e.clientY, h, dir, i, gx: L ? Math.max(-.98, Math.min(.98, L.x)) : dir, gy: L ? (L.y + H / 2) / H : .5 }; stage.setPointerCapture(e.pointerId);
 });
@@ -636,7 +708,7 @@ function release(e: PointerEvent) {
     else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && pd.h) {
       const h = pd.h;
       if (h.tab) goPage(MARKS[h.i].page);
-      else if (h.reg && cur > 0 && cur < n || h.reg && h.reg.mail) openRegion(h.reg!);
+      else if (h.reg && cur > 0 && cur < n || h.reg && h.reg.mail) { press(h.i * 2 + h.sd, h.reg!); openRegion(h.reg!) }
       else (h.i < cur ? prev : next)();
     }
   }
@@ -655,16 +727,18 @@ addEventListener('hashchange', fromHash);
 
 /* ---------- démarrage ---------- */
 camera.position.z = 0; repaint(); ui(); camera.position.z = camera.userData.d; $('load').remove();
-fromHash();
+// Au retour d'une fiche, on attend que les pages soient dessinées avant de reposer la feuille
+const retour = store.take('livre-retour'), back = retour && retour === location.hash.slice(1) && pageOf('p-' + retour) >= 0 && !reduce.matches ? retour : null;
+if (back) { veil.style.opacity = '1'; openAt(...spreadOf(pageOf('p-' + back))) } else fromHash();
+addEventListener('pageshow', (e) => { if (e.persisted && fly) { store.take('livre-retour'); comeBack(pages[fly.i * 2 + fly.sd].id.slice(2)) } });
 Promise.all([
   ...[[400, SANS], [700, SANS], [500, SLAB], [700, SLAB]].map(([w, f]) => document.fonts.load(F(+w, 40, f as string))),
   loadImg('menuiserie', '/photos/range-buches-apres.jpg'),
   loadImg('chene', '/livre/chene.jpg').then(() => { wood = imgs['chene'] ?? null }),
-]).then(() => { repaint(); ui() }, () => { repaint(); ui() });
+]).catch(() => {}).then(() => { repaint(); ui(); if (back) comeBack(back) });
 (window as unknown as Record<string, unknown>).__book = { next, prev, go, goPage, pages, Pp,
   // Pour les captures : fige le livre dans un état donné, sans attendre l'animation
   snap(at: number, sd: 'left' | 'right' = 'left', part = 0, vel = 0) {
-    cur = at; side = sd; for (let i = 0; i < n; i++) { Tg[i] = Pp[i] = i < at ? 1 : 0; V[i] = 0 }
-    ui(); POSES[poseName()].forEach((v, i) => { pz[i] = v }); camera.position.z = camera.userData.d;
-    if (part) { Pp[at] = part; V[at] = vel; S[at] = 1; G[at] = .4 } running = true; setRatio(SHARP); draw();
-  } };
+    openAt(at, sd); if (part) { Pp[at] = part; V[at] = vel; S[at] = 1; G[at] = .4 } running = true; setRatio(SHARP); draw();
+  },
+  comeBack, flyAt(slug: string, t: number) { if (!fly) takeOff(pageOf('p-' + slug), 1, () => {}); fly!.t = t; running = true; draw() } };
