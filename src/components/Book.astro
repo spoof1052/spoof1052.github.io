@@ -76,8 +76,9 @@ const title = tr('meta.title');
       <span id="label" aria-live="polite">{bt.open}</span>
       <button id="next" type="button" aria-label={bt.next}>→</button>
     </div>
+    <!-- Liens de la page visible, pour le clavier et les lecteurs d'écran : cachés tant qu'on n'y arrive pas avec Tab -->
     <nav class="links" id="links" aria-label={lang === 'fr' ? 'Liens de la page' : 'Links on this page'}></nav>
-    <p class="hint">{bt.hint}</p>
+    <p class="sr-only">{bt.hint}</p>
     </div>
 
     <!-- Le texte du livre, lisible par les lecteurs d'écran et les moteurs de recherche -->
@@ -114,18 +115,18 @@ const title = tr('meta.title');
       .book-head, .foot { position: relative; z-index: 2; }
       .book-head { text-shadow: 0 0 6px #E9D6B4, 0 0 12px #E9D6B4; }
       /* Une fiche de papier posée sur la table porte les boutons et les liens */
-      .foot { align-self: center; max-width: calc(100vw - 24px); margin: 0 0 12px; padding: 4px 14px 6px; background: #F7F1E6; border-radius: 6px; box-shadow: 0 1px 2px rgba(40, 22, 6, .45), 0 8px 18px -6px rgba(40, 22, 6, .5); }
+      .foot { align-self: center; box-sizing: border-box; width: min(400px, calc(100vw - 24px)); height: 66px; flex: none; margin: 0 0 14px; padding: 0 10px; background: #F7F1E6; border-radius: 6px; box-shadow: 0 1px 2px rgba(40, 22, 6, .45), 0 8px 18px -6px rgba(40, 22, 6, .5); }
       .veil { position: fixed; inset: 0; z-index: 3; background: var(--color-paper); opacity: 0; pointer-events: none; }
       .load { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; opacity: .8; margin: 0; }
-      .ctrl { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 6px 16px 4px; }
-      .ctrl button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--color-graphite); color: var(--color-ivory); font-size: 21px; font-weight: 700; cursor: pointer; display: grid; place-items: center; transition: transform 160ms var(--ease-out); }
+      .ctrl { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 100%; }
+      .ctrl button { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--color-graphite); color: var(--color-ivory); font-size: 21px; font-weight: 700; cursor: pointer; display: grid; place-items: center; transition: transform 160ms var(--ease-out); }
       .ctrl button:active { transform: scale(.94); }
       .ctrl button:disabled { opacity: .3; cursor: default; }
-      .ctrl span { min-width: 15em; max-width: 60vw; text-align: center; font-weight: 700; font-size: 15px; }
-      .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px; min-height: 26px; padding: 2px 16px; font-size: 15px; }
+      .ctrl span { flex: 1; min-width: 0; text-align: center; font-weight: 700; font-size: 15px; line-height: 1.25; text-wrap: balance; }
+      .links { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; padding: 8px 12px; font-size: 15px; background: #F7F1E6; border-radius: 6px; opacity: 0; pointer-events: none; }
+      .links:focus-within { opacity: 1; pointer-events: auto; }
       .links span { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
-      .hint { text-align: center; font-size: 13px; color: var(--color-walnut); margin: 2px 0 0; padding: 0 16px; }
-      @media (max-width: 700px) { .book-head { padding: 10px 14px; } .book-head > a { font-size: 17px; } .book-head nav { font-size: 14px; gap: 12px; } .book-head nav a { white-space: nowrap; } .book-head .long { display: none; } .ctrl span { min-width: 0; flex: 1; } .hint { display: none; } }
+      @media (max-width: 700px) { .book-head { padding: 10px 14px; } .book-head > a { font-size: 17px; } .book-head nav { font-size: 14px; gap: 12px; } .book-head nav a { white-space: nowrap; } .book-head .long { display: none; } }
     </style>
   </body>
 </html>
