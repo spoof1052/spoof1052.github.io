@@ -36,7 +36,9 @@ npm run build    # génère dist/
 
 La page d'accueil (`/` et `/en/`) est un livre qu'on feuillette : couverture, sommaire, à propos, une page par projet, parcours, compétences et contact. Il se remplit tout seul à partir des projets Markdown et de `src/data/profile.ts` : un nouveau projet ajoute une page.
 
-- Le moteur du livre (three.js) et le dessin des pages : `src/scripts/book.ts`. Chaque projet a une illustration dessinée dans `ART`, rangée par nom de fichier ; un projet sans illustration reçoit un motif par défaut.
+- Le modèle 3D (plats toilés, dos, tranches, pages courbes, onglets, signet, table) est construit en code dans `src/scripts/book-model.ts` ; ses dimensions sont des constantes en tête de fichier.
+- La texture de chêne `public/livre/chene.jpg` est fabriquée par `python3 scripts/texture-table.py`.
+- Le dessin des pages et de la couverture, la caméra et la navigation (three.js) : `src/scripts/book.ts`. Chaque projet a une illustration dessinée dans `ART`, rangée par nom de fichier ; un projet sans illustration reçoit un motif par défaut.
 - La page qui l'accueille : `src/components/Book.astro`. Les textes propres au livre (marque-pages, boutons) sont dans `bookText`, dans `src/i18n/ui.ts`.
 - L'ancienne page d'accueil reste disponible en version texte : `/classique/` et `/en/classic/`. Le livre y renvoie si l'appareil ne sait pas afficher la 3D.
 - Liens directs vers une page du livre : `/#travaux`, `/#a-propos`, `/#parcours`, `/#competences`, `/#contact`, ou `/#<nom-du-projet>` (par exemple `/#menuiserie`).
