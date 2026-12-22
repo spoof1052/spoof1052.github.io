@@ -187,6 +187,34 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
       x += Math.cos(th) * ds; z += Math.sin(th) * ds; o.x[c] = x; o.z[c] = z;
     }
   }
+  /* contact avec les plats en mouvement */
+  type Pt = { x: number; z: number };
+  const boards: { h: Pt; d: number[]; inn: number[]; t: Float32Array }[] = [], thick = new Float32Array(COLS + 1);
+  // Épaisseur de la pile le long de la page, telle qu'elle est au repos
+  function thickness(prof: Float32Array, full: number) {
+    let z = zg - B; thick[0] = 0;
+    for (let c = 1; c <= COLS; c++) { z += Math.sin(prof[c]) * (SS[c] - SS[c - 1]); thick[c] = Math.max(.0012, Math.min(z, full) * .92) }
+  }
+  // Repousse vers l'intérieur les points d'une courbe passés derrière un plat ; la marge s'annule dans la reliure
+  function keepInside(o: Curve, extra: number) {
+    for (const b of boards) for (let c = 1; c <= COLS; c++) {
+      const x = o.x[c] - b.h.x, z = o.z[c] - b.h.z, along = x * b.d[0] + z * b.d[1], dist = x * b.inn[0] + z * b.inn[1];
+      const need = (b.t[c] + extra) * smooth(clamp((along + GAP) / (GAP * 1.6), 0, 1)) - dist; if (need > 0 && along > -GAP) { o.x[c] += b.inn[0] * need; o.z[c] += b.inn[1] * need }
+    }
+  }
+  // Et elle ne gonfle pas non plus : au-delà de la reliure, les pages d'un plat restent serrées contre lui
+  function flatten(o: Curve, b: typeof boards[number]) {
+    for (let c = 1; c <= COLS; c++) {
+      const x = o.x[c] - b.h.x, z = o.z[c] - b.h.z, along = x * b.d[0] + z * b.d[1], dist = x * b.inn[0] + z * b.inn[1];
+      const over = dist - b.t[c] * 1.25 - .003; if (over > 0) { const k = over * smooth(clamp((along + GAP * .6) / (GAP * 1.8), 0, 1)); o.x[c] -= b.inn[0] * k; o.z[c] -= b.inn[1] * k }
+    }
+  }
+  // De combien relever la charnière pour que le plat passe au-dessus de la pile posée
+  function overlap(h: Pt, d: number[], pile: Curve, gap: number) {
+    let up = 0; const slope = d[1] / d[0];
+    for (let c = 0; c <= COLS; c++) { const x = pile.x[c] - h.x; if (x * d[0] >= -GAP * .5) up = Math.max(up, pile.z[c] + gap - (h.z + Math.max(0, x * Math.sign(d[0])) * Math.sign(d[0]) * slope)) }
+    return up;
+  }
   const setBlock = (b: typeof R, sgn: number, amount: number, hollow: number) => {
     const on = amount > .004; b.ms.forEach((m) => { m.visible = on }); if (!on) return;
     const { bot, up } = b, y1 = PAGE_H / 2, K = COLS + 1, dx = bot.x[COLS] - bot.x[COLS - 1], dz = bot.z[COLS] - bot.z[COLS - 1], dl = Math.hypot(dx, dz);
@@ -212,6 +240,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
         x += Math.cos(th) * ds; z += Math.sin(th) * ds; o.x[c] = x; o.z[c] = z;
       }
     }
+    for (const o of rows) keepInside(o, .002);
     // Le papier ne s'étire pas : quand la feuille se vrille, ses rangées se rapprochent
     const mid = ROWS / 2, dy = PAGE_H / ROWS;
     for (let c = 0; c <= COLS; c++) {
@@ -239,8 +268,21 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
     const k0 = 1 - Math.pow(1 - p0, 1.14), k1 = Math.pow(p1, 1.14), span = SPINE_L + 2 * GAP, sh = .5 + (f - .5) * .5;
     const phi = Math.PI * k0, psi = Math.PI * k1;
     const F = { x: lerp(lerp(GAP, -span * sh, k0), -GAP, k1), z: lerp(B + T, B, k0) }, K = { x: lerp(lerp(GAP, span * (1 - sh), k0), -GAP, k1), z: lerp(B, B + T, k1) };
-    front.g.position.set(F.x, 0, F.z); front.g.rotation.y = -phi; back.g.position.set(K.x, 0, K.z); back.g.rotation.y = -psi;
     const dF = [Math.cos(phi), Math.sin(phi)], dK = [Math.cos(psi), Math.sin(psi)];
+    /* pages entraînées par un plat, et contact entre les deux : rien ne traverse la couverture */
+    const flex = (i: number, k: number) => Math.sin(Math.PI * P[i]) * (.75 + Math.min(1.1, Math.abs(V[i]) * .42)) * S[i] * k;
+    sweep(R.up, p1, flex(n - 1, .16)); sweep(L.up, p0, flex(0, .16));
+    const inF = [dF[1], -dF[0]], inK = [-dK[1], dK[0]]; // normales vers les pages
+    boards.length = 0;
+    // Le plat qui se rabat passe au-dessus de la pile déjà posée, avec ses propres pages entre les deux
+    if (p0 > 0 && p0 < 1 && dF[0] > 0) F.z += overlap(F, dF, R.up, T * f + .003 * Math.min(1, k0 * 20));
+    if (p1 > 0 && p1 < 1 && dK[0] < 0) K.z += overlap(K, dK, L.up, T * (1 - f) + .003 * Math.min(1, (1 - k1) * 20));
+    // Une pile ne s'écrase pas : ses pages restent au moins à leur épaisseur du plat
+    if (p0 > 0 && p0 < 1) { thickness(tL, T * f); boards.push({ h: F, d: dF, inn: inF, t: thick.slice() }) }
+    if (p1 > 0 && p1 < 1) { thickness(tR, T * (1 - f)); boards.push({ h: K, d: dK, inn: inK, t: thick.slice() }) }
+    if (p0 > 0 && p0 < 1) { keepInside(L.up, 0); flatten(L.up, boards[0]) }
+    if (p1 > 0 && p1 < 1) { keepInside(R.up, 0); flatten(R.up, boards[boards.length - 1]) }
+    front.g.position.set(F.x, 0, F.z); front.g.rotation.y = -phi; back.g.position.set(K.x, 0, K.z); back.g.rotation.y = -psi;
 
     /* dos */
     const nF = [-dF[1], dF[0]], nK = [dK[1], -dK[0]]; // vers l'extérieur du livre
@@ -254,8 +296,6 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
     for (let i = 0; i <= SN; i++) { cr.getPoint(i / SN, v3); spine.put(i, v3.x, -BOARD_H / 2 + .002, v3.z); spine.put(SN + 1 + i, v3.x, BOARD_H / 2 - .002, v3.z) } spine.done();
 
     /* corps d'ouvrage */
-    const flex = (i: number, k: number) => Math.sin(Math.PI * P[i]) * (.75 + Math.min(1.1, Math.abs(V[i]) * .42)) * S[i] * k;
-    sweep(R.up, p1, flex(n - 1, .16)); sweep(L.up, p0, flex(0, .16));
     for (let c = 0; c <= COLS; c++) { const s = SS[c] - GAP; R.bot.x[c] = K.x + dK[0] * s; R.bot.z[c] = K.z + dK[1] * s; L.bot.x[c] = F.x + dF[0] * s; L.bot.z[c] = F.z + dF[1] * s }
     const hol = lerp(.016, .004, open); setBlock(R, 1, 1 - f, hol); setBlock(L, -1, f, hol);
 
@@ -301,7 +341,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
       } t.g.done();
     }
     /* signet */
-    const rb = f < .5 || p1 < .5 ? R : L, q0 = { ...at(rb, .3, .55) }, q1 = { ...at(rb, .3 + .028, .55) }, yT = -PAGE_H / 2;
+    const rb = f < .5 || p1 < .5 ? R : L, q0 = { ...at(rb, .3, .55) }, q1 = { x: q0.x + (rb === R ? -.028 : .028), z: q0.z }, yT = -PAGE_H / 2;
     for (let j = 0; j <= 26; j++) {
       const t = j / 26 * .22, over = Math.max(0, t - .035), fall = smooth(clamp(over / .085, 0, 1)), wv = Math.sin(over * 22) * .02;
       for (let c = 0; c <= 3; c++) { const u = c / 3, z = lerp(q0.z, q1.z, u); ribbon.put(j * 4 + c, lerp(q0.x, q1.x, u) + wv, yT + .02 - t * (1 - .25 * fall) + (j === 26 ? Math.abs(u - .5) * .03 : 0), lerp(z, .003 + .0025 * Math.sin(t * 40), fall)) }

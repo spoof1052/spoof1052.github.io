@@ -753,4 +753,6 @@ Promise.all([
   },
   // Avance la simulation d'un certain temps puis dessine une image
   film(sec: number, hold?: [number, number, number, number]) { for (let t = 0; t < sec; t += 1 / 60) { if (hold) sheet[hold[0]].hold(hold[1], hold[2], hold[3]); step(1 / 60) } setRatio(SHARP); draw(); return [settled(), ...Pp] },
-  turn, comeBack, flyAt(slug: string, t: number) { if (!fly) takeOff(pageOf('p-' + slug), 1, () => {}); fly!.t = t; running = true; draw() } };
+  // Même chose sans dessiner, et accès au modèle : pour mesurer que rien ne traverse les plats
+  advance(sec: number) { for (let t = 0; t < sec - 1e-6; t += 1 / 60) step(1 / 60); model.update(Pp, V, S, sheet) }, model,
+  comeBack, flyAt(slug: string, t: number) { if (!fly) takeOff(pageOf('p-' + slug), 1, () => {}); fly!.t = t; running = true; draw() } };
