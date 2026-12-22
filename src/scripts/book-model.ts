@@ -255,6 +255,14 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
   const pt = { x: 0, z: 0 };
   // Point d'un corps d'ouvrage : s le long de la page, v dans l'épaisseur
   const at = (b: typeof R, s: number, v: number) => { const c = clamp(Math.round(Math.pow(s, 1 / 1.7) * COLS), 0, COLS); pt.x = lerp(b.bot.x[c], b.up.x[c], v); pt.z = lerp(b.bot.z[c], b.up.z[c], v); return pt };
+  // Courbe d'une feuille posée, à sa hauteur dans la pile de droite ou de gauche (résultat dans tmp)
+  function lie(i: number, right: boolean, P: number[], hR: number, hL: number) {
+    const b = right ? R : L, h = right ? hR : hL, own = right ? Math.min(hR, B + T * (1 - cum[Math.max(0, i - 1)])) : Math.min(hL, B + T * cum[Math.min(n, i + 2)]);
+    // Dès que sa voisine se soulève, la feuille remonte en haut de la pile : elle ne reste pas cachée dessous
+    const nb = right ? (i ? P[i - 1] : 1) : (i < n - 1 ? 1 - P[i + 1] : 1);
+    const v = lerp(h > B + 1e-4 ? clamp((own - B) / (h - B), 0, 1) : 1, 1, smooth(clamp(nb / .2, 0, 1)));
+    for (let c = 0; c <= COLS; c++) { tmp.x[c] = lerp(b.bot.x[c], b.up.x[c], v); tmp.z[c] = lerp(b.bot.z[c], b.up.z[c], v) }
+  }
   const extent = { l: 0, r: 1 };
 
   function update(P: number[], V: number[], S: number[], sheets: Paper[]) {
@@ -311,16 +319,23 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
       const lf = leaves[i], p = P[i], restR = p <= .0005, restL = p >= .9995;
       const seen = restR ? (i === 0 || P[i - 1] > .0005) : restL ? (i === n - 1 || P[i + 1] < .9995) : true;
       lf.mF.visible = lf.mB.visible = seen; if (!seen && !marks[i]) continue;
-      const stiff = i === 0 || i === n - 1, air = !restR && !restL && !stiff; if (air) drape(sheets[i]);
+      const stiff = i === 0 || i === n - 1, air = !restR && !restL && !stiff;
+      if (air) {
+        drape(sheets[i]);
+        // La feuille part de sa place dans la pile, pas du dessus : l'écart s'efface pendant qu'elle se lève
+        const near = Math.min(p, 1 - p) / .08;
+        if (near < 1) {
+          const right = p < .5, up = (right ? R : L).up, k = 1 - smooth(near); lie(i, right, P, hR, hL);
+          for (const o of rows) for (let c = 0; c <= COLS; c++) { o.x[c] += (tmp.x[c] - up.x[c]) * k; o.z[c] += (tmp.z[c] - up.z[c]) * k }
+        }
+      }
       // En l'air, la feuille laisse passer un peu de lumière
       const glow = air ? .2 * Math.sin(Math.PI * p) : 0;
       for (const m of [lf.mF, lf.mB]) { const mt = m.material as THREE.MeshStandardMaterial; mt.emissiveMap = mt.map; mt.emissiveIntensity = glow }
       for (let j = 0; j <= ROWS; j++) {
         const yn = j / ROWS, y = (yn - .5) * PAGE_H; let cv = tmp, dz: number;
         if (restR || restL) {
-          const bk = restR ? R : L, h = restR ? hR : hL, own = restR ? Math.min(hR, B + T * (1 - cum[Math.max(0, i - 1)])) : Math.min(hL, B + T * cum[Math.min(n, i + 2)]);
-          const v = h > B + 1e-4 ? clamp((own - B) / (h - B), 0, 1) : 1; dz = EPS * (restR ? n - i : i + 1) * .5;
-          if (j === 0) for (let c = 0; c <= COLS; c++) { tmp.x[c] = lerp(bk.bot.x[c], bk.up.x[c], v); tmp.z[c] = lerp(bk.bot.z[c], bk.up.z[c], v) }
+          cv = tmp; dz = EPS * (restR ? n - i : i + 1) * .5; if (j === 0) lie(i, restR, P, hR, hL);
         } else {
           // Les plats sont rigides : leur feuille reste collée au corps d'ouvrage
           dz = EPS * lerp(n - i, i + 1, p) * .5;
@@ -335,6 +350,9 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
       const q = leaves[t.i].grid.pos, o = ROWS * (COLS + 1);
       // Sous une autre page, l'onglet s'arrête au bord : sinon son pied percerait la page du dessus
       const seen = leaves[t.i].mF.visible, y0 = PAGE_H / 2 - (seen ? .02 : 0), up = seen ? EPS * 2 : 0;
+      // Le dessin est coupé avec le pied, pas tassé : le nom de l'onglet ne bouge pas quand une page le recouvre
+      const foot = seen ? 0 : .02 / (TAB_H + .02);
+      if (t.g.uv[1] !== foot) { for (let c = 0; c <= 8; c++) t.g.uv[c * 2 + 1] = foot; t.g.geo.attributes.uv.needsUpdate = true }
       for (let c = 0; c <= 8; c++) {
         const s = Math.pow(t.mk.x + TAB_W * c / 8, 1 / 1.7) * COLS, c0 = Math.min(COLS - 1, Math.floor(s)), u = s - c0, k = (o + c0) * 3;
         const x = lerp(q[k], q[k + 3], u), z = lerp(q[k + 2], q[k + 5], u) + up, dy = lerp(q[k + 1], q[k + 4], u) - PAGE_H / 2; t.g.put(c, x, y0 + dy, z); t.g.put(9 + c, x, PAGE_H / 2 + TAB_H + dy, z);
