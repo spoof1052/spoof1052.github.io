@@ -6,6 +6,7 @@
 // L'état du livre tient dans P[i] : 0 = feuille i à droite, 1 = feuille i tournée à gauche. La feuille 0 entraîne
 // le premier plat, la dernière feuille entraîne le second.
 import * as THREE from 'three';
+import type { Paper } from './book-paper';
 
 export const PAGE_H = 1.42;                      // hauteur d'une page (sa largeur vaut 1)
 const T = .115, B = .021;                        // épaisseur du corps d'ouvrage, d'un plat
@@ -13,7 +14,7 @@ const GAP = .036, OVER = .03;                    // mors (creux entre dos et pla
 const BOARD_W = 1 - GAP + OVER, BOARD_H = PAGE_H + OVER * 2;
 const SPINE_L = T + B * 1.4 + .017;              // largeur de toile du dos
 const HEAVY = .17;                               // part du corps d'ouvrage qui suit chaque plat
-const COLS = 52, ROWS = 10, EPS = .0005;
+const COLS = 52, ROWS = 18, EPS = .0005;
 export const TOP_Z = B + T;                      // hauteur du livre au-dessus de la table, hors plat supérieur
 
 export type Mark = { label: string; col: string; x: number; page: number };
@@ -143,7 +144,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
   for (let i = 0; i < n; i++) {
     const grid = new Grid(COLS, ROWS);
     for (let j = 0; j <= ROWS; j++) for (let c = 0; c <= COLS; c++) grid.uv[(j * (COLS + 1) + c) * 2] = SS[c];
-    const mat = (side: THREE.Side) => new THREE.MeshStandardMaterial({ side, roughness: .93 });
+    const mat = (side: THREE.Side) => new THREE.MeshStandardMaterial({ side, roughness: .93, emissive: 0xffe0b0, emissiveIntensity: 0 });
     const mF = add(new THREE.Mesh(grid.geo, mat(THREE.FrontSide))), mB = add(new THREE.Mesh(grid.geo, mat(THREE.BackSide)));
     mF.userData = { i, side: 0 }; mB.userData = { i, side: 1 }; pickables.push(mF, mB); leaves.push({ mF, mB, grid });
   }
@@ -201,13 +202,33 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
     }
     for (const g of [b.fore, b.head, b.tail, b.top]) { g.geo.attributes.uv.needsUpdate = true; g.done() }
   };
+  // Feuille souple : chaque rangée suit la simulation du papier
+  const rows = Array.from({ length: ROWS + 1 }, curve), ys = Array.from({ length: ROWS + 1 }, () => new Float32Array(COLS + 1));
+  function drape(sheet: Paper) {
+    for (let j = 0; j <= ROWS; j++) {
+      const o = rows[j]; let x = 0, z = zg; o.x[0] = 0; o.z[0] = z;
+      for (let c = 1; c <= COLS; c++) {
+        const s = (SS[c] + SS[c - 1]) / 2, th = lerp(tR[c], Math.PI - tL[c], sheet.sample(s, j / ROWS)), ds = SS[c] - SS[c - 1];
+        x += Math.cos(th) * ds; z += Math.sin(th) * ds; o.x[c] = x; o.z[c] = z;
+      }
+    }
+    // Le papier ne s'étire pas : quand la feuille se vrille, ses rangées se rapprochent
+    const mid = ROWS / 2, dy = PAGE_H / ROWS;
+    for (let c = 0; c <= COLS; c++) {
+      ys[mid][c] = 0;
+      for (const sg of [1, -1]) for (let j = 1; j <= mid; j++) {
+        const a = mid + sg * (j - 1), b = mid + sg * j, d = Math.hypot(rows[b].x[c] - rows[a].x[c], rows[b].z[c] - rows[a].z[c]);
+        ys[b][c] = ys[a][c] + sg * Math.sqrt(Math.max(dy * dy * .3, dy * dy - d * d));
+      }
+    }
+  }
   const tmp = curve();
   const pt = { x: 0, z: 0 };
   // Point d'un corps d'ouvrage : s le long de la page, v dans l'épaisseur
   const at = (b: typeof R, s: number, v: number) => { const c = clamp(Math.round(Math.pow(s, 1 / 1.7) * COLS), 0, COLS); pt.x = lerp(b.bot.x[c], b.up.x[c], v); pt.z = lerp(b.bot.z[c], b.up.z[c], v); return pt };
   const extent = { l: 0, r: 1 };
 
-  function update(P: number[], V: number[], S: number[], G: number[]) {
+  function update(P: number[], V: number[], S: number[], sheets: Paper[]) {
     const p0 = P[0], p1 = P[n - 1], open = smooth(Math.min(p0, 1 - p1));
     let f = 0; for (let i = 0; i < n; i++) f += w[i] * P[i];
     const hR = B + T * (1 - f), hL = B + T * f;
@@ -250,7 +271,10 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
       const lf = leaves[i], p = P[i], restR = p <= .0005, restL = p >= .9995;
       const seen = restR ? (i === 0 || P[i - 1] > .0005) : restL ? (i === n - 1 || P[i + 1] < .9995) : true;
       lf.mF.visible = lf.mB.visible = seen; if (!seen && !marks[i]) continue;
-      const stiff = i === 0 || i === n - 1;
+      const stiff = i === 0 || i === n - 1, air = !restR && !restL && !stiff; if (air) drape(sheets[i]);
+      // En l'air, la feuille laisse passer un peu de lumière
+      const glow = air ? .2 * Math.sin(Math.PI * p) : 0;
+      for (const m of [lf.mF, lf.mB]) { const mt = m.material as THREE.MeshStandardMaterial; mt.emissiveMap = mt.map; mt.emissiveIntensity = glow }
       for (let j = 0; j <= ROWS; j++) {
         const yn = j / ROWS, y = (yn - .5) * PAGE_H; let cv = tmp, dz: number;
         if (restR || restL) {
@@ -260,9 +284,9 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
         } else {
           // Les plats sont rigides : leur feuille reste collée au corps d'ouvrage
           dz = EPS * lerp(n - i, i + 1, p) * .5;
-          if (stiff) cv = i === 0 ? L.up : R.up; else sweep(tmp, p, flex(i, 1) * Math.max(.15, 1 + G[i] * .9 * (yn - .5) * 2));
+          cv = stiff ? (i === 0 ? L.up : R.up) : rows[j];
         }
-        for (let c = 0; c <= COLS; c++) lf.grid.put(j * (COLS + 1) + c, cv.x[c], y, cv.z[c] + dz);
+        for (let c = 0; c <= COLS; c++) lf.grid.put(j * (COLS + 1) + c, cv.x[c], air ? ys[j][c] : y, cv.z[c] + dz);
       }
       lf.grid.done();
     }
@@ -273,7 +297,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
       const seen = leaves[t.i].mF.visible, y0 = PAGE_H / 2 - (seen ? .02 : 0), up = seen ? EPS * 2 : 0;
       for (let c = 0; c <= 8; c++) {
         const s = Math.pow(t.mk.x + TAB_W * c / 8, 1 / 1.7) * COLS, c0 = Math.min(COLS - 1, Math.floor(s)), u = s - c0, k = (o + c0) * 3;
-        const x = lerp(q[k], q[k + 3], u), z = lerp(q[k + 2], q[k + 5], u) + up; t.g.put(c, x, y0, z); t.g.put(9 + c, x, PAGE_H / 2 + TAB_H, z);
+        const x = lerp(q[k], q[k + 3], u), z = lerp(q[k + 2], q[k + 5], u) + up, dy = lerp(q[k + 1], q[k + 4], u) - PAGE_H / 2; t.g.put(c, x, y0 + dy, z); t.g.put(9 + c, x, PAGE_H / 2 + TAB_H + dy, z);
       } t.g.done();
     }
     /* signet */

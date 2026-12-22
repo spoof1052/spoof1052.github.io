@@ -2,6 +2,7 @@
 // puis posées sur le modèle 3D du livre (book-model.ts). Ici : dessin des pages, caméra, navigation.
 import * as THREE from 'three';
 import { createBook, createTable, createRoom, PAGE_H, TOP_Z, type Mark } from './book-model';
+import { Paper } from './book-paper';
 
 /* ---------- données envoyées par Book.astro ---------- */
 type Project = {
@@ -469,8 +470,10 @@ function sharpen() {
 
 /* ---------- pose du livre ---------- */
 const H = PAGE_H;
-const Pp = Array(n).fill(0), V = Array(n).fill(0), Tg = Array(n).fill(0), S = Array(n).fill(1), G = Array(n).fill(0);
-let drag: { i: number; dir: number; p: number; g: number } | null = null;
+const Pp = Array(n).fill(0), V = Array(n).fill(0), Tg = Array(n).fill(0), S = Array(n).fill(1);
+// Les feuilles du milieu suivent la simulation du papier ; les deux plats, rigides, un simple ressort.
+const sheet = Array.from({ length: n }, () => new Paper()), rigid = (i: number) => i === 0 || i === n - 1;
+let drag: { i: number; dir: number; p: number; s: number; y: number } | null = null;
 const mq = matchMedia('(max-width:700px)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 let q: ReturnType<typeof setInterval>; // tourne plusieurs pages à la suite
@@ -500,7 +503,7 @@ camera.userData.d = 5; camera.position.set(0, 0, 5);
 let last = 0, running = false, slow = false, spent = 0, count = 0;
 function wake() { if (!running) { running = true; last = 0; spent = count = 0; if (slow) setRatio(FAST); requestAnimationFrame(frame) } }
 function setRatio(r: number) { if (renderer.getPixelRatio() !== r) renderer.setPixelRatio(r) }
-const settled = () => !drag && Pp.every((p, i) => p === Tg[i]);
+const settled = () => !drag && Pp.every((p, i) => p === Tg[i] && sheet[i].still);
 
 /* ---------- « Lire la fiche » : la page se détache du livre et vient remplir l'écran ----------
    La feuille volante part de la forme exacte de la page (sommet par sommet) et finit à plat devant la caméra.
@@ -557,7 +560,7 @@ function comeBack(slug: string) {
 }
 // Livre ouvert d'emblée à un endroit, sans animation
 function openAt(at: number, sd: 'left' | 'right') {
-  clearInterval(q); cur = at; side = sd; for (let i = 0; i < n; i++) { Tg[i] = Pp[i] = i < at ? 1 : 0; V[i] = 0 }
+  clearInterval(q); cur = at; side = sd; for (let i = 0; i < n; i++) { sheet[i].set(Tg[i] = Pp[i] = i < at ? 1 : 0); V[i] = 0 }
   ui(); POSES[poseName()].forEach((v, i) => { pz[i] = v }); camera.position.z = camera.userData.d;
 }
 // Un bouton imprimé sur la page s'enfonce brièvement quand on le touche
@@ -582,7 +585,7 @@ function step(real: number) {
   return rest;
 }
 function draw() {
-  model.update(Pp, V, S, G);
+  model.update(Pp, V, S, sheet);
   inner.position.set(pz[0], pz[1], 0); inner.rotation.z = pz[2]; pose.rotation.set(pz[3], pz[4], 0); flap();
   renderer.render(scene, camera);
 }
@@ -597,18 +600,24 @@ function frame(ts: number) {
 }
 function physics(dt: number) {
   for (let i = 0; i < n; i++) {
-    if (drag && drag.i === i) {
-      const np = Pp[i] + (drag.p - Pp[i]) * Math.min(1, dt * 20); V[i] = (np - Pp[i]) / dt; Pp[i] = np;
-      S[i] += (-drag.dir - S[i]) * Math.min(1, dt * 9); G[i] += (drag.g - G[i]) * Math.min(1, dt * 9);
-    } else if (reduce.matches) { Pp[i] = Tg[i]; V[i] = 0; S[i] = 1; G[i] = 0 }
-    else {
+    const held = drag && drag.i === i ? drag : null;
+    if (reduce.matches) { if (held) { Pp[i] = held.p; sheet[i].u.fill(held.p) } else sheet[i].set(Pp[i] = Tg[i]); V[i] = 0; S[i] = 1; continue }
+    if (!rigid(i)) { if (held) sheet[i].hold(held.s, held.y, held.p); sheet[i].step(dt); continue }
+    if (held) {
+      const np = Pp[i] + (held.p - Pp[i]) * Math.min(1, dt * 20); V[i] = (np - Pp[i]) / dt; Pp[i] = np;
+      S[i] += (-held.dir - S[i]) * Math.min(1, dt * 9);
+    } else {
       // Un plat est plus lourd qu'une page : il tourne plus lentement
-      const heavy = i === 0 || i === n - 1, a = (Tg[i] - Pp[i]) * (heavy ? 42 : 62) - V[i] * (heavy ? 12 : 13.5); V[i] += a * dt; Pp[i] += V[i] * dt;
+      V[i] += ((Tg[i] - Pp[i]) * 42 - V[i] * 12) * dt; Pp[i] += V[i] * dt;
       if (Pp[i] < 0) { Pp[i] = 0; V[i] = 0 } if (Pp[i] > 1) { Pp[i] = 1; V[i] = 0 }
-      S[i] += ((V[i] >= 0 ? 1 : -1) - S[i]) * Math.min(1, dt * 5); G[i] += (0 - G[i]) * Math.min(1, dt * 2.5);
-      if (Math.abs(Tg[i] - Pp[i]) < .001 && Math.abs(V[i]) < .02) { Pp[i] = Tg[i]; V[i] = 0; G[i] = 0 }
+      S[i] += ((V[i] >= 0 ? 1 : -1) - S[i]) * Math.min(1, dt * 5);
+      if (Math.abs(Tg[i] - Pp[i]) < .001 && Math.abs(V[i]) < .02) { Pp[i] = Tg[i]; V[i] = 0 }
     }
+    sheet[i].u.fill(Pp[i]);
   }
+  if (reduce.matches) return;
+  for (let i = 0; i < n - 1; i++) Paper.separate(sheet[i], sheet[i + 1]);
+  for (let i = 1; i < n - 1; i++) { const s = sheet[i]; Pp[i] = s.still ? s.target : s.mean(); V[i] = s.speed() }
 }
 
 /* ---------- navigation ---------- */
@@ -640,7 +649,7 @@ function ui() {
   }));
   fit();
 }
-function turn(i: number, t: number) { Tg[i] = t; wake() }
+function turn(i: number, t: number) { Tg[i] = t; if (!rigid(i)) sheet[i].turn(t); wake() }
 function next() { if (fly || cur === n) return; if (mq.matches && cur > 0 && side === 'left') { side = 'right'; return ui() } turn(cur, 1); cur++; side = 'left'; ui() }
 function prev() { if (fly || cur === 0) return; if (mq.matches && cur < n && side === 'right') { side = 'left'; return ui() } cur--; turn(cur, 0); side = 'right'; ui() }
 function go(t: number, sd: 'left' | 'right' = 'left') {
@@ -689,12 +698,12 @@ stage.addEventListener('pointerdown', (e) => {
 stage.addEventListener('pointermove', (e) => {
   if (!pd) { const h = pick(e); stage.style.cursor = h && (h.tab || h.reg) ? 'pointer' : 'grab'; return }
   const dx = e.clientX - pd.x;
-  if (!drag && pd.dir && Math.abs(dx) > 6 && Math.sign(dx) === -pd.dir) { drag = { i: pd.i, dir: pd.dir, p: Pp[pd.i], g: 0 }; wake(); stage.style.cursor = 'grabbing' }
+  if (!drag && pd.dir && Math.abs(dx) > 6 && Math.sign(dx) === -pd.dir) { drag = { i: pd.i, dir: pd.dir, p: Pp[pd.i], s: Math.abs(pd.gx), y: pd.gy }; wake(); stage.style.cursor = 'grabbing' }
   if (drag) {
     const L = local(e); if (L) {
       // la page suit le doigt depuis l'endroit où on l'a attrapée
       const sg = drag.dir, lx = Math.max(-1, Math.min(1, L.x)) * sg, g0 = Math.acos(pd.gx * sg), qq = Math.max(0, Math.min(1, (Math.acos(lx) - g0) / (Math.PI - g0)));
-      drag.p = sg > 0 ? qq : 1 - qq; drag.g = Math.max(-1, Math.min(1, (pd.gy - .5) * 2.2)); wake();
+      drag.p = sg > 0 ? qq : 1 - qq; wake();
     }
   }
 });
@@ -740,6 +749,8 @@ Promise.all([
 (window as unknown as Record<string, unknown>).__book = { next, prev, go, goPage, pages, Pp,
   // Pour les captures : fige le livre dans un état donné, sans attendre l'animation
   snap(at: number, sd: 'left' | 'right' = 'left', part = 0, vel = 0) {
-    openAt(at, sd); if (part) { Pp[at] = part; V[at] = vel; S[at] = 1; G[at] = .4 } running = true; setRatio(SHARP); draw();
+    openAt(at, sd); if (part) { Pp[at] = part; V[at] = vel; S[at] = 1 } running = true; setRatio(SHARP); draw();
   },
-  comeBack, flyAt(slug: string, t: number) { if (!fly) takeOff(pageOf('p-' + slug), 1, () => {}); fly!.t = t; running = true; draw() } };
+  // Avance la simulation d'un certain temps puis dessine une image
+  film(sec: number, hold?: [number, number, number, number]) { for (let t = 0; t < sec; t += 1 / 60) { if (hold) sheet[hold[0]].hold(hold[1], hold[2], hold[3]); step(1 / 60) } setRatio(SHARP); draw(); return [settled(), ...Pp] },
+  turn, comeBack, flyAt(slug: string, t: number) { if (!fly) takeOff(pageOf('p-' + slug), 1, () => {}); fly!.t = t; running = true; draw() } };
