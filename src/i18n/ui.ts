@@ -82,7 +82,7 @@ export const homePath = (lang: Lang) => (lang === 'fr' ? '/' : '/en/');
 export const bookText = {
   fr: {
     cover: 'Couverture', coverKicker: 'Portfolio · Data et IA', coverRole: "Ingénieur data et IA, diplômé d'ESIEE Paris.",
-    open: 'Clique ou glisse pour ouvrir le livre', toc: 'Sommaire', about: 'À propos', work: "Sur l'établi", side: 'À côté de la data',
+    open: 'Ouvrir le livre', toc: 'Sommaire', about: 'À propos', work: "Sur l'établi", side: 'À côté de la data',
     projectShort: 'Projet', path: 'Parcours', skills: 'Compétences', cvKicker: 'CV', contact: 'Contact', contactTitle: 'On en parle ?',
     read: 'Lire la fiche', code: 'Code', demo: 'Démo', email: 'M’écrire', cv: 'CV (PDF)', notes: 'Notes', end: 'Fin',
     thanks: "Merci d'avoir feuilleté.", tabWork: 'Projets', tabSide: 'Perso', tabCv: 'CV', tabContact: 'Contact',
@@ -93,7 +93,7 @@ export const bookText = {
   },
   en: {
     cover: 'Cover', coverKicker: 'Portfolio · Data and AI', coverRole: 'Data and AI engineer, ESIEE Paris graduate.',
-    open: 'Click or drag to open the book', toc: 'Contents', about: 'About', work: 'On the workbench', side: 'Beside the data',
+    open: 'Open the book', toc: 'Contents', about: 'About', work: 'On the workbench', side: 'Beside the data',
     projectShort: 'Project', path: 'Background', skills: 'Skills', cvKicker: 'CV', contact: 'Contact', contactTitle: "Let's talk",
     read: 'Read more', code: 'Code', demo: 'Demo', email: 'Email me', cv: 'CV (PDF)', notes: 'Notes', end: 'The end',
     thanks: 'Thanks for reading.', tabWork: 'Work', tabSide: 'Side', tabCv: 'CV', tabContact: 'Contact',

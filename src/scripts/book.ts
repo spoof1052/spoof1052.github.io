@@ -621,6 +621,7 @@ const linksBox = $('links');
 function ui() {
   const vis = visible();
   $('label').textContent = cur === 0 ? T.open : vis.map((p) => pages[p].short).join(' · ');
+  $('ctrl').style.setProperty('--done', String(cur === 0 ? 0 : (vis[vis.length - 1] + 1) / pages.length)); // avancée dans le livre
   ($('prev') as HTMLButtonElement).disabled = cur === 0; ($('next') as HTMLButtonElement).disabled = cur === n;
   // Liens de la page visible, aussi en HTML : utilisables au clavier et par les lecteurs d'écran
   linksBox.replaceChildren(...vis.flatMap((p) => {
