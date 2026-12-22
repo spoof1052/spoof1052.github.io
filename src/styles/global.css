@@ -61,10 +61,14 @@ body { margin: 0; -webkit-font-smoothing: antialiased; }
 .prose-atelier ul { padding-left: 1.25rem; list-style: square; }
 .prose-atelier a { color: var(--color-pencil); text-underline-offset: 3px; }
 
-@keyframes sheet-in { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes sheet-out { from { transform: none; } to { transform: translateX(100%); } }
+/* Menu du téléphone : le panneau glisse depuis la droite, à l'ouverture comme à la fermeture */
+.sheet { transform: translateX(100%); transition: transform 300ms var(--ease-drawer), overlay 300ms allow-discrete, display 300ms allow-discrete; box-shadow: 0 0 0 1px rgb(47 52 55 / 0.08), 0 24px 48px rgb(47 52 55 / 0.25); }
+.sheet[open] { transform: none; }
+.sheet::backdrop { background: rgb(47 52 55 / 0.6); opacity: 0; transition: opacity 200ms var(--ease-out), overlay 200ms allow-discrete, display 200ms allow-discrete; }
+.sheet[open]::backdrop { opacity: 1; }
+@starting-style { .sheet[open] { transform: translateX(100%); } .sheet[open]::backdrop { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet::backdrop { transition: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 .prose-atelier > p, .prose-atelier > ul { margin: 0 0 1rem; }
 .prose-atelier > h2:first-child { margin-top: 0; }
 p, li, dd { text-wrap: pretty; }

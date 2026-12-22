@@ -1,4 +1,4 @@
-"""Fabrique la texture de chêne de l'établi (public/livre/chene.jpg). Relancer seulement pour changer le bois.
+"""Fabrique la texture de chêne de l'établi (public/livre/chene.webp). Relancer seulement pour changer le bois.
    python3 scripts/texture-table.py   (dépend de numpy et Pillow)"""
 import numpy as np
 from PIL import Image
@@ -33,4 +33,4 @@ for a, b in zip(edges[:-1], edges[1:]):
     d = np.minimum(np.arange(h), h - 1 - np.arange(h)).astype(np.float32)[:, None, None]
     col *= 1 - .72 * np.exp(-(d / 1.6) ** 2) - .13 * np.exp(-d / 7)
     out[a:b] = col
-Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save('public/livre/chene.jpg', quality=80, progressive=True)
+Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save('public/livre/chene.webp', quality=74, method=6)

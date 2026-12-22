@@ -1,6 +1,6 @@
 ---
 import '@/styles/global.css';
-import MobileNav from '@/components/MobileNav';
+import MobileNav from '@/components/MobileNav.astro';
 import { t, homePath, type Lang } from '@/i18n/ui';
 
 interface Props { lang: Lang; title?: string; description?: string; switchHref: string; dark?: boolean; anchorBase?: string }
@@ -49,7 +49,7 @@ const otherLang = lang === 'fr' ? 'en' : 'fr';
           {items.map((i) => <a href={i.href} class="underline-offset-4 hover:underline">{i.label}</a>)}
           <a href={switchHref} lang={otherLang} class="underline-offset-4 hover:underline">{tr('nav.switch')}</a>
         </nav>
-        <MobileNav client:media="(max-width: 767px)" items={items} switchHref={switchHref} switchLabel={tr('nav.switch')} menuLabel={tr('nav.menu')} name="Titouan Conte-Devolx" />
+        <MobileNav items={items} switchHref={switchHref} switchLabel={tr('nav.switch')} menuLabel={tr('nav.menu')} closeLabel={lang === 'fr' ? 'Fermer' : 'Close'} name="Titouan Conte-Devolx" />
       </div>
     </header>
     <slot />

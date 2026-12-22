@@ -63,6 +63,21 @@ function endpaper() {
 
 /* ---------- grille de sommets recalculée à chaque mouvement ---------- */
 type Put = (k: number, x: number, y: number, z: number) => void;
+// Normales d'un maillage, calculées directement dans les tableaux : même résultat que computeVertexNormals de three.js,
+// en bien moins de temps (c'était les trois quarts du calcul de chaque image)
+export function normals(geo: THREE.BufferGeometry) {
+  const p = geo.attributes.position.array, ix = geo.index!.array;
+  if (!geo.attributes.normal) geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.length), 3));
+  const at = geo.attributes.normal, o = at.array; o.fill(0);
+  for (let t = 0; t < ix.length; t += 3) {
+    const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, bx = p[b], by = p[b + 1], bz = p[b + 2];
+    const ux = p[c] - bx, uy = p[c + 1] - by, uz = p[c + 2] - bz, vx = p[a] - bx, vy = p[a + 1] - by, vz = p[a + 2] - bz;
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    o[a] += x; o[a + 1] += y; o[a + 2] += z; o[b] += x; o[b + 1] += y; o[b + 2] += z; o[c] += x; o[c + 1] += y; o[c + 2] += z;
+  }
+  for (let k = 0; k < o.length; k += 3) { const l = 1 / (Math.sqrt(o[k] * o[k] + o[k + 1] * o[k + 1] + o[k + 2] * o[k + 2]) || 1); o[k] *= l; o[k + 1] *= l; o[k + 2] *= l }
+  at.needsUpdate = true;
+}
 class Grid {
   geo = new THREE.BufferGeometry(); pos: Float32Array; uv: Float32Array;
   constructor(public nu: number, public nv: number, flip = false) {
@@ -75,9 +90,10 @@ class Grid {
     this.geo.setIndex(ix);
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); this.geo.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2));
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = (j * (nu + 1) + i) * 2; this.uv[k] = i / nu; this.uv[k + 1] = j / nv }
+    this.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); // tout le livre tient dedans : inutile de la recalculer
   }
   put: Put = (k, x, y, z) => { this.pos[k * 3] = x; this.pos[k * 3 + 1] = y; this.pos[k * 3 + 2] = z };
-  done() { this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals(); this.geo.computeBoundingSphere() }
+  done() { this.geo.attributes.position.needsUpdate = true; normals(this.geo) }
 }
 // Abscisses le long d'une page : plus serrées près de la reliure, là où elle se courbe
 const SS = Array.from({ length: COLS + 1 }, (_, c) => Math.pow(c / COLS, 1.7));
@@ -167,16 +183,18 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
   const w = Array.from({ length: n }, (_, i) => (i === 0 || i === n - 1) ? HEAVY : (1 - 2 * HEAVY) / (n - 2));
   const cum = [0]; w.forEach((x) => cum.push(cum[cum.length - 1] + x)); // cum[k] = part des feuilles 0 … k-1
   const tR = new Float32Array(COLS + 1), tL = new Float32Array(COLS + 1); let zg = 0;
+  const fade = new Float32Array(COLS + 1), wave = new Float32Array(COLS + 1);
   // Profil d'une page au repos : elle sort de la reliure avec un angle A, puis se couche. A est cherché pour finir à la bonne hauteur.
   function profile(out: Float32Array, rise: number, open: number) {
     const lam = .062 + .35 * Math.abs(rise), sag = .055 * open;
     let lo = -1.45, hi = 1.45, A = 0;
+    for (let c = 1; c <= COLS; c++) { const s = (SS[c] + SS[c - 1]) / 2; fade[c] = Math.exp(-s / lam); wave[c] = sag * Math.cos(Math.PI * s) }
     for (let it = 0; it < 22; it++) {
       A = (lo + hi) / 2; let z = 0;
-      for (let c = 1; c <= COLS; c++) { const s = (SS[c] + SS[c - 1]) / 2; z += Math.sin(A * Math.exp(-s / lam) + sag * Math.cos(Math.PI * s)) * (SS[c] - SS[c - 1]) }
+      for (let c = 1; c <= COLS; c++) z += Math.sin(A * fade[c] + wave[c]) * (SS[c] - SS[c - 1]);
       if (z < rise) lo = A; else hi = A;
     }
-    for (let c = 1; c <= COLS; c++) { const s = (SS[c] + SS[c - 1]) / 2; out[c] = A * Math.exp(-s / lam) + sag * Math.cos(Math.PI * s) }
+    for (let c = 1; c <= COLS; c++) out[c] = A * fade[c] + wave[c];
   }
   // Feuille en l'air : mélange des deux profils de repos, moins la courbure due au mouvement
   function sweep(o: Curve, p: number, bend: number) {
@@ -332,10 +350,11 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
       // En l'air, la feuille laisse passer un peu de lumière
       const glow = air ? .2 * Math.sin(Math.PI * p) : 0;
       for (const m of [lf.mF, lf.mB]) { const mt = m.material as THREE.MeshStandardMaterial; mt.emissiveMap = mt.map; mt.emissiveIntensity = glow }
-      for (let j = 0; j <= ROWS; j++) {
+      // Sous une autre page, seul le bord supérieur sert : il porte l'onglet
+      for (let j = seen ? 0 : ROWS; j <= ROWS; j++) {
         const yn = j / ROWS, y = (yn - .5) * PAGE_H; let cv = tmp, dz: number;
         if (restR || restL) {
-          cv = tmp; dz = EPS * (restR ? n - i : i + 1) * .5; if (j === 0) lie(i, restR, P, hR, hL);
+          cv = tmp; dz = EPS * (restR ? n - i : i + 1) * .5; if (j === 0 || !seen) lie(i, restR, P, hR, hL);
         } else {
           // Les plats sont rigides : leur feuille reste collée au corps d'ouvrage
           dz = EPS * lerp(n - i, i + 1, p) * .5;
@@ -343,7 +362,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
         }
         for (let c = 0; c <= COLS; c++) lf.grid.put(j * (COLS + 1) + c, cv.x[c], air ? ys[j][c] : y, cv.z[c] + dz);
       }
-      lf.grid.done();
+      if (seen) lf.grid.done();
     }
     /* onglets : ils suivent le bord supérieur de leur feuille */
     for (const t of tabs) {
@@ -376,10 +395,11 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
 }
 
 /* ---------- table et lumière ---------- */
-export function createTable(onLoad: () => void) {
-  const t = new THREE.TextureLoader().load('/livre/chene.jpg', onLoad); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(5, 5); t.offset.set(.13, .31); t.anisotropy = 8;
+export function createTable() {
+  const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(5, 5); t.offset.set(.13, .31); t.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ map: t, roughness: .6 }));
-  m.receiveShadow = true; return m;
+  m.receiveShadow = true;
+  return { mesh: m, setWood(im: HTMLImageElement) { t.image = im; t.needsUpdate = true } };
 }
 // Une pièce sombre avec une grande fenêtre et deux panneaux clairs : c'est ce qui se reflète dans la dorure
 export function createRoom(renderer: THREE.WebGLRenderer) {
