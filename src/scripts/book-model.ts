@@ -159,7 +159,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
   });
 
   /* ombre de contact, floue, sous le livre. Seule l'ombre du rectangle tombe dans l'image : Safari ne connaît pas ctx.filter */
-  const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: canvasTex(256, 256, (c) => { c.shadowColor = 'rgba(29,17,8,.85)'; c.shadowBlur = 44; c.shadowOffsetX = 600; c.fillStyle = '#000'; c.fillRect(38 - 600, 38, 180, 180) }, true) }));
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: canvasTex(256, 256, (c) => { c.shadowColor = 'rgba(29,17,8,.85)'; c.shadowBlur = 32; c.shadowOffsetX = 600; c.fillStyle = '#000'; c.fillRect(38 - 600, 38, 180, 180) }, true) }));
   contact.position.z = .0012; book.add(contact);
 
   /* ---------- mise en forme ---------- */
