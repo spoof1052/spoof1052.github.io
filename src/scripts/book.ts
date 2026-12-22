@@ -501,7 +501,7 @@ const POSES: Record<string, number[]> = {
   closed: [-.47, .02, .17, -.55, .22], back: [.47, .02, -.17, -.55, -.22],
   center: [0, 0, 0, -.1, 0], right: [-.5, 0, 0, -.06, 0], left: [.5, 0, 0, -.06, 0],
 };
-const pz = [...POSES.closed];
+const pz = [...POSES.closed], vz = Array(pz.length + 1).fill(0), GLIDE = 7; // vitesses (la dernière : distance de la caméra), et raideur du mouvement
 function poseName() { if (cur === 0) return 'closed'; if (cur === n) return 'back'; return mq.matches ? side : 'center' }
 function fit() {
   // Le canvas couvre toute la fenêtre (la table passe sous l'en-tête et les boutons), mais la caméra
@@ -521,8 +521,8 @@ let lastSize = '';
 camera.userData.d = 5; camera.position.set(0, 0, 5);
 
 /* ---------- animation : on ne calcule d'images que lorsque quelque chose bouge ---------- */
-let last = 0, running = false, spent = 0, count = 0, before = 0, locked = false, posed = false, polish: ReturnType<typeof setTimeout>;
-function wake() { clearTimeout(polish); if (!running) { running = true; last = 0; spent = count = 0; setRatio(motionRatio()); requestAnimationFrame(frame) } }
+let last = 0, begun = 0, running = false, spent = 0, count = 0, before = 0, locked = false, posed = false, polish: ReturnType<typeof setTimeout>;
+function wake() { clearTimeout(polish); if (!running) { running = true; last = begun = 0; spent = count = 0; setRatio(motionRatio()); requestAnimationFrame(frame) } }
 // Le livre vient de s'arrêter : on redessine une fois les pages visibles et la scène en pleine définition
 function refine() { if (running || fly) return; sharpen(); setRatio(sharpRatio()); draw() }
 // Redessine sans lancer d'animation (un bouton qui s'enfonce, par exemple)
@@ -594,7 +594,7 @@ function comeBack(slug: string) {
 // Livre ouvert d'emblée à un endroit, sans animation
 function openAt(at: number, sd: 'left' | 'right') {
   clearInterval(q); cur = at; side = sd; for (let i = 0; i < n; i++) { sheet[i].set(Tg[i] = Pp[i] = i < at ? 1 : 0); V[i] = 0 }
-  posed = false; ui(); POSES[poseName()].forEach((v, i) => { pz[i] = v }); camera.position.z = camera.userData.d;
+  posed = false; ui(); POSES[poseName()].forEach((v, i) => { pz[i] = v }); vz.fill(0); camera.position.z = camera.userData.d;
 }
 // Un bouton imprimé sur la page s'enfonce brièvement quand on le touche
 function press(pi: number, r: Region) {
@@ -607,10 +607,16 @@ function step(real: number) {
   // Sur un appareil lent, la physique avance en plusieurs petits pas pour garder la même vitesse
   const steps = Math.ceil(real / .02), dt = real / steps;
   for (let st = 0; st < steps; st++) physics(dt);
-  const tg = POSES[poseName()], k = reduce.matches ? 1 : 1 - Math.exp(-real * 3.6); let rest = settled();
-  const near = (a: number, b: number) => { if (Math.abs(a - b) < .0004) return b; rest = false; return a + (b - a) * k };
-  for (let i = 0; i < pz.length; i++) pz[i] = near(pz[i], tg[i]);
-  camera.position.z = near(camera.position.z, camera.userData.d);
+  const tg = POSES[poseName()]; let rest = settled();
+  // La vue suit un ressort sans rebond : elle prend de la vitesse, glisse, puis ralentit. Si on change d'avis en route,
+  // elle repart de sa vitesse du moment, sans à-coup. La formule est exacte, donc la même à 30, 60 ou 120 images par seconde.
+  const decay = Math.exp(-GLIDE * real);
+  const glide = (i: number, a: number, b: number) => {
+    const d = a - b; if (reduce.matches || (Math.abs(d) < .0003 && Math.abs(vz[i]) < .004)) { vz[i] = 0; return b }
+    const m = (vz[i] + GLIDE * d) * real; rest = false; vz[i] = (vz[i] - GLIDE * m) * decay; return b + (d + m) * decay;
+  };
+  for (let i = 0; i < pz.length; i++) pz[i] = glide(i, pz[i], tg[i]);
+  camera.position.z = glide(pz.length, camera.position.z, camera.userData.d);
   if (fly) {
     fly.t = Math.min(1, Math.max(0, fly.t + fly.dir * real / FLY)); rest = false;
     if (fly.t === (fly.dir > 0 ? 1 : 0)) { rest = true; const f = fly.done; fly.done = () => {}; f() }
@@ -628,7 +634,8 @@ function draw() {
 let lastPlace = '';
 function frame(ts: number) {
   if (last && ts - last < 250) { spent += ts - last; count++ }
-  const real = Math.min(.12, (ts - (last || ts)) / 1000) || .016; last = ts;
+  // Les premières images d'un mouvement sont plus longues (la définition change) : on ne rattrape pas ce retard, sinon la vue sauterait
+  const real = Math.min(begun++ < 4 ? .017 : .07, (ts - (last || ts)) / 1000) || .016; last = ts;
   const rest = step(real);
   if (count >= 14) pace();
   draw();
@@ -805,4 +812,4 @@ Promise.all([
   film(sec: number, hold?: [number, number, number, number]) { for (let t = 0; t < sec; t += 1 / 60) { if (hold) sheet[hold[0]].hold(hold[1], hold[2], hold[3]); step(1 / 60) } if (settled()) sharpen(); setRatio(sharpRatio()); draw(); return [settled(), ...Pp] },
   // Même chose sans dessiner, et accès au modèle : pour mesurer que rien ne traverse les plats
   advance(sec: number) { for (let t = 0; t < sec - 1e-6; t += 1 / 60) step(1 / 60); model.update(Pp, V, S, sheet); posed = false }, model,
-  comeBack, flyAt(slug: string, t: number) { if (!fly) takeOff(pageOf('p-' + slug), 1, () => {}); fly!.t = t; running = true; draw() } };
+  view: () => [...pz, camera.position.z], comeBack, flyAt(slug: string, t: number) { if (!fly) takeOff(pageOf('p-' + slug), 1, () => {}); fly!.t = t; running = true; draw() } };
