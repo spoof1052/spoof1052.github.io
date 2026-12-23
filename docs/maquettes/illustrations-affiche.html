@@ -1,0 +1,228 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Illustrations du livre : trois styles</title>
+<style>
+body{margin:0;background:#D9C3A0;color:#2F3437;font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:40px 28px}h1,h2{font-family:"Zilla Slab",Rockwell,Georgia,serif;margin:0}h1{font-size:38px}h2{font-size:27px;margin-top:44px}
+p{margin:6px 0 14px;max-width:70ch}.r{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.r>*{width:100%;height:auto;display:block;border-radius:3px;box-shadow:0 6px 18px -8px #4e3f2c}
+@media(max-width:800px){.r{grid-template-columns:1fr}}
+</style><main><h1>Illustrations du livre : trois styles</h1><p>Mêmes projets dans chaque rangée : feux vus par satellite, RAG sur rapport annuel, cours de guitare. Format réel du haut de page.</p>
+<h2>Aujourd'hui</h2><p>Les dessins en place.</p><div class="r" id="now"></div>
+<h2>A. Plan d'atelier</h2><p>Un dessin technique au trait, comme un plan de meuble : « mesurer deux fois ».</p><div class="r" id="A"></div>
+<h2>B. Marqueterie</h2><p>Des placages de bois découpés et assemblés, dans l'esprit du disque de la couverture.</p><div class="r" id="B"></div>
+<h2>C. Affiche imprimée</h2><p>Une seule idée par projet, en grands aplats de couleur, avec un grain d'impression.</p><div class="r" id="C"></div></main>
+<script>
+const OAK = '#D9C3A0', OAKD = '#CDB48C', GRA = '#2F3437', SLATE = '#3A3F42', IVORY = '#F4EBDD',
+  PENCIL = '#23476E', WALNUT = '#4E3F2C', RUST = '#B5532E', PAPER = '#F7F1E6',
+  // Encres des petits textes : plus foncées que celles des titres, parce que des lettres fines paraissent plus claires
+  INK = '#15181A', SEPIA = '#2E2214', NAVY = '#17324F';
+const SLAB = '"Zilla Slab", Rockwell, Georgia, serif', SANS = '"Atkinson Hyperlegible", system-ui, sans-serif';
+                                    
+const F = (w        , s        , fam = SANS) => `${w} ${s}px ${fam}`;
+
+// Écrit une ligne ; les petits textes fins reçoivent un trait à peine plus épais, pour rester bien noirs à l'écran
+function ink(c     , t        , x        , y        , size        , w        , col        ) {
+  c.fillText(t, x, y); if (w > 400 || size > 40) return;
+  c.strokeStyle = col; c.lineWidth = .7; c.lineJoin = 'round'; c.strokeText(t, x, y);
+}
+function txt(c     , t        , x        , y        , size        , w        , col        , al                  = 'left', fam = SANS) {
+  c.font = F(w, size, fam); c.fillStyle = col; c.textAlign = al; ink(c, t, x, y, size, w, col); c.textAlign = 'left';
+}
+function rr(c     , x        , y        , w        , h        , r                   ) {
+  c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
+}
+const rnd = (seed        ) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const imgs                                   = {};
+const ART                                                         = {
+  'feux-satellite'(c, w, h) {
+    c.fillStyle = SLATE; c.fillRect(0, 0, w, h); const r = rnd(7);
+    for (let x = 30; x < w; x += 34) for (let y = 30; y < h - 120; y += 34) {
+      const d = Math.hypot((x - w * .72) / w, (y - h * .62) / h), p = r();
+      if (p > .35 + d * 1.6) { c.fillStyle = p > .9 ? '#F2C14E' : p > .7 ? RUST : '#E07B39'; c.beginPath(); c.arc(x, y, 6 + p * 6, 0, 7); c.fill() }
+      else { c.fillStyle = 'rgba(244,235,221,.12)'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill() }
+    }
+    c.strokeStyle = IVORY; c.lineWidth = 4; c.beginPath();
+    for (let i = 0; i <= 26; i++) { const x = 40 + i * (w - 80) / 26, y = h - 40 - (Math.sin(i * 1.3) * .3 + .5 + r() * .4) * 60; i ? c.lineTo(x, y) : c.moveTo(x, y) } c.stroke();
+  },
+  'rag-rapport-annuel'(c, w, h) {
+    c.fillStyle = PENCIL; c.fillRect(0, 0, w, h);
+    for (let i = 4; i >= 0; i--) { c.fillStyle = i ? `rgba(244,235,221,${.25 + .12 * (4 - i)})` : IVORY; c.fillRect(170 + i * 26, 70 - i * 12, 420, 470) }
+    c.fillStyle = 'rgba(47,52,55,.35)'; for (let l = 0; l < 13; l++) c.fillRect(205, 120 + l * 30, l % 4 === 3 ? 220 : 340, 9);
+    c.fillStyle = OAK; c.fillRect(198, 263, 354, 26); c.fillStyle = GRA; c.fillRect(205, 270, 300, 11);
+    c.strokeStyle = GRA; c.lineWidth = 16; c.beginPath(); c.arc(640, 270, 92, 0, 7); c.stroke();
+    c.lineWidth = 26; c.lineCap = 'round'; c.beginPath(); c.moveTo(705, 340); c.lineTo(800, 440); c.stroke(); c.lineCap = 'butt';
+    c.fillStyle = 'rgba(244,235,221,.25)'; c.beginPath(); c.arc(640, 270, 84, 0, 7); c.fill();
+    rr(c, 760, 110, 150, 60, 30); c.fillStyle = OAK; c.fill(); txt(c, 'p. 142', 835, 151, 30, 700, GRA, 'center');
+  },
+  'sav-bouygues'(c, w, h) {
+    c.fillStyle = OAKD; c.fillRect(0, 0, w, h); const r = rnd(3);
+    for (let i = 0; i < 9; i++) {
+      const y = 50 + i * 52, len = 120 + r() * 520 + (i === 2 || i === 6 ? 160 : 0);
+      rr(c, 70, y, 90, 34, 6); c.fillStyle = IVORY; c.fill();
+      rr(c, 180, y + 6, len, 22, 11); c.fillStyle = len > 560 ? RUST : GRA; c.fill();
+    }
+    c.setLineDash([14, 12]); c.strokeStyle = PENCIL; c.lineWidth = 5; c.beginPath(); c.moveTo(740, 30); c.lineTo(740, h - 20); c.stroke(); c.setLineDash([]);
+  },
+  'reseau-social-fullstack'(c, w, h) {
+    c.fillStyle = GRA; c.fillRect(0, 0, w, h); const r = rnd(11), pts             = [];
+    for (let i = 0; i < 22; i++) pts.push([60 + r() * (w - 120), 50 + r() * (h - 100), 10 + r() * 22]);
+    pts.push([w / 2, h / 2, 48]);
+    c.strokeStyle = 'rgba(244,235,221,.35)'; c.lineWidth = 3;
+    pts.forEach((p, i) => pts.forEach((q, j) => { if (j > i && Math.hypot(p[0] - q[0], p[1] - q[1]) < 260) { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke() } }));
+    pts.forEach((p, i) => { c.fillStyle = i === pts.length - 1 ? OAK : i % 3 ? IVORY : '#7FA3C9'; c.beginPath(); c.arc(p[0], p[1], p[2], 0, 7); c.fill() });
+  },
+  'moteur-recherche-films'(c, w, h) {
+    c.fillStyle = SLATE; c.fillRect(0, 0, w, h);
+    c.save(); c.translate(w / 2, h / 2 + 40); c.rotate(-.12); c.fillStyle = '#1F2326'; c.fillRect(-w, -110, w * 2, 220);
+    c.fillStyle = IVORY; for (let x = -w; x < w; x += 54) { c.fillRect(x, -96, 26, 20); c.fillRect(x, 76, 26, 20) }
+    const cols = [OAK, '#7FA3C9', RUST, OAKD, IVORY, PENCIL]; for (let i = -6; i < 6; i++) { c.fillStyle = cols[(i + 12) % 6]; c.fillRect(i * 170 + 10, -62, 150, 124) }
+    c.restore();
+    rr(c, 140, 60, w - 280, 84, 42); c.fillStyle = IVORY; c.fill();
+    c.strokeStyle = GRA; c.lineWidth = 7; c.beginPath(); c.arc(200, 100, 18, 0, 7); c.stroke(); c.beginPath(); c.moveTo(213, 113); c.lineTo(228, 128); c.stroke();
+    c.fillStyle = 'rgba(47,52,55,.5)'; c.fillRect(250, 94, 280, 12);
+  },
+  'scoring-marche'(c, w, h) {
+    c.fillStyle = OAK; c.fillRect(0, 0, w, h);
+    const v = [.35, .5, .42, .8, .6, .95, .55, .7];
+    v.forEach((p, i) => { const bh = p * (h - 140); c.fillStyle = i === 5 ? PENCIL : GRA; c.fillRect(90 + i * 72, h - 60 - bh, 50, bh) });
+    c.fillStyle = GRA; c.fillRect(70, h - 60, 590, 5);
+    c.lineWidth = 34; c.strokeStyle = 'rgba(47,52,55,.2)'; c.beginPath(); c.arc(830, 330, 110, Math.PI, 0); c.stroke();
+    c.strokeStyle = PENCIL; c.beginPath(); c.arc(830, 330, 110, Math.PI, Math.PI * 1.78); c.stroke();
+    txt(c, '78', 830, 320, 64, 700, GRA, 'center', SLAB);
+  },
+  'controle-technique'(c, w, h) {
+    c.fillStyle = PENCIL; c.fillRect(0, 0, w, h); const r = rnd(5), sh = [IVORY, OAK, OAKD, '#B89868', WALNUT];
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 13; x++) {
+      const cx = 150 + x * 58 + (y % 2) * 29, cy = 60 + y * 52, d = Math.hypot(cx - w / 2, (cy - h / 2) * 1.4);
+      if (d > 330 + r() * 60) continue;
+      c.fillStyle = sh[Math.min(4, Math.floor(r() * 2 + (cx < 450 && cy < 250 ? 3 : cy / h * 3)))];
+      c.beginPath(); for (let a = 0; a < 6; a++) { const t = Math.PI / 6 + a * Math.PI / 3; c.lineTo(cx + 30 * Math.cos(t), cy + 30 * Math.sin(t)) } c.fill();
+    }
+  },
+  'serveur-maison'(c, w, h) {
+    c.fillStyle = GRA; c.fillRect(0, 0, w, h);
+    [[OAKD, 470], [PENCIL, 380], ['#7FA3C9', 290]].forEach(([col, s], i) => { rr(c, w / 2 - +s * .78, h / 2 - +s * .5 + 10, +s * 1.56, +s * .98, 30 - i * 6); c.strokeStyle = col          ; c.lineWidth = 8; c.setLineDash(i === 0 ? [20, 14] : []); c.stroke() });
+    c.setLineDash([]);
+    for (let i = 0; i < 3; i++) { rr(c, w / 2 - 150, 175 + i * 66, 300, 54, 8); c.fillStyle = IVORY; c.fill(); c.fillStyle = i === 1 ? RUST : '#5BA36B'; c.beginPath(); c.arc(w / 2 + 115, 202 + i * 66, 9, 0, 7); c.fill(); c.fillStyle = 'rgba(47,52,55,.4)'; c.fillRect(w / 2 - 125, 196 + i * 66, 150, 10) }
+  },
+  menuiserie(c, w, h) {
+    const im = imgs['menuiserie'];
+    if (im) { const s = Math.max(w / im.width, h / im.height); c.drawImage(im, (w - im.width * s) / 2, (h - im.height * s) / 2, im.width * s, im.height * s); return }
+    c.fillStyle = OAK; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 7; i++) { c.fillStyle = i % 2 ? OAKD : '#C9AA78'; c.fillRect(0, i * h / 7, w, h / 7 - 6) }
+  },
+  // Un manche vu de face : les notes de la pentatonique de la mineur, cases 4 à 17, les la en couleur
+  'cours-guitare'(c, w, h) {
+    c.fillStyle = SLATE; c.fillRect(0, 0, w, h);
+    const x0 = 40, cw = (w - 80) / 14, y0 = h * .2, sg = (h * .62) / 5;
+    c.fillStyle = WALNUT; c.fillRect(x0, y0 - 26, cw * 14, sg * 5 + 52);
+    c.fillStyle = 'rgba(244,235,221,.25)';
+    [5, 7, 9, 15, 17].forEach((f) => { c.beginPath(); c.arc(x0 + (f - 3.5) * cw, y0 + sg * 2.5, 9, 0, 7); c.fill() });
+    for (let n = 0; n <= 14; n++) { c.fillStyle = n === 9 ? IVORY : 'rgba(244,235,221,.55)'; c.fillRect(x0 + n * cw - (n === 9 ? 3 : 1.5), y0 - 26, n === 9 ? 6 : 3, sg * 5 + 52) }
+    const open = [4, 11, 7, 2, 9, 4], pent = [9, 0, 2, 4, 7];
+    open.forEach((o, i) => {
+      const y = y0 + i * sg; c.fillStyle = OAKD; c.fillRect(x0, y - 1 - i * .5, cw * 14, 2 + i);
+      for (let f = 4; f <= 17; f++) { const n = (o + f) % 12; if (!pent.includes(n)) continue; c.fillStyle = n === 9 ? '#E07B39' : IVORY; c.beginPath(); c.arc(x0 + (f - 3.5) * cw, y, 17, 0, 7); c.fill() }
+    });
+  },
+};
+
+for(const k of ['feux-satellite','rag-rapport-annuel','cours-guitare']){const c=document.createElement('canvas');c.width=1024;c.height=540;ART[k](c.getContext('2d'),1024,540);now.append(c)}
+</script>
+<script>
+{const W=1024,Hh=540,O='#D9C3A0',OD='#CDB48C',G='#2F3437',I='#F4EBDD',P='#23476E',N='#4E3F2C',RU='#B5532E',F='#E07B39',Y='#F2C14E';
+const FR=[[2.5,51.1],[4.2,49.95],[6.2,49.5],[8.2,48.97],[7.6,47.6],[6.1,46.3],[6.9,45.9],[7.1,45],[6.9,44.3],[7.5,43.8],[6.2,43.1],[4.6,43.4],[3.1,43.1],[3.1,42.45],[1.5,42.5],[-1.7,43.3],[-1.2,44.6],[-1.1,45.9],[-2.2,47.2],[-4.4,47.9],[-4.7,48.5],[-2.9,48.8],[-1.5,48.65],[-1.8,49.7],[-1.1,49.35],[.2,49.5],[1.5,50.1],[1.6,50.9]];
+const fr=(cx,cy,s)=>'M'+FR.map(([a,b])=>[(cx+(a-1.75)*.68*s).toFixed(1),(cy-(b-46.8)*s).toFixed(1)]).join('L')+'Z';
+const rnd2=(s)=>()=>((s=(s*16807)%2147483647)-1)/2147483646;
+const defs=`<defs>
+<pattern id="gr" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#F4EBDD" stroke-opacity=".09"/></pattern>
+<filter id="wood" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".004 .11" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 .16  0 0 0 0 .09  0 0 0 0 .03  0 1.9 0 0 -.72"/><feComposite in2="SourceAlpha" operator="in" result="n"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="n"/></feMerge></filter>
+<filter id="wv" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".09 .005" numOctaves="4" seed="9"/><feColorMatrix values="0 0 0 0 .16  0 0 0 0 .09  0 0 0 0 .03  0 1.9 0 0 -.72"/><feComposite in2="SourceAlpha" operator="in" result="n"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="n"/></feMerge></filter>
+<filter id="ink" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2"/><feColorMatrix values="0 0 0 0 .96 0 0 0 0 .92 0 0 0 0 .86 0 0 0 5 -3.05"/></filter></defs>`;
+const svg=(id,b)=>document.getElementById(id).insertAdjacentHTML('beforeend',`<svg viewBox="0 0 ${W} ${Hh}" xmlns="http://www.w3.org/2000/svg">${defs}${b}</svg>`);
+const T=(x,y,t,s=22,c=O,a='middle',f='Atkinson Hyperlegible,system-ui')=>`<text x="${x}" y="${y}" font-family="${f}" font-weight="700" font-size="${s}" fill="${c}" text-anchor="${a}">${t}</text>`;
+const plan=(b)=>`<rect width="${W}" height="${Hh}" fill="${P}"/><rect width="${W}" height="${Hh}" fill="url(#gr)"/><g fill="none" stroke="${I}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${b}</g>`;
+const cote=(x1,y1,x2,y2)=>{const h=y1===y2;return `<path stroke="${O}" stroke-width="2" d="M${x1} ${y1}L${x2} ${y2}M${h?x1:x1-9} ${h?y1-9:y1}L${h?x1:x1+9} ${h?y1+9:y1}M${h?x2:x2-9} ${h?y2-9:y2}L${h?x2:x2+9} ${h?y2+9:y2}"/>`};
+const sat=(x,y,s,a,b,c,w=3)=>`<g transform="translate(${x} ${y}) rotate(28) scale(${s})" stroke-width="${w/s}"><rect x="-22" y="-30" width="44" height="60" rx="5" fill="${a}"/><path d="M-22 0H-40M22 0H40" stroke="${c}" fill="none"/><rect x="-128" y="-22" width="88" height="44" fill="${b}"/><rect x="40" y="-22" width="88" height="44" fill="${b}"/><path d="M-99 -22V22M-69 -22V22M69 -22V22M99 -22V22M-128 0H-40M40 0H128" stroke="${c}" fill="none"/><path d="M-14 30A14 14 0 0 0 14 30Z" fill="${c}"/></g>`;
+const flame=(x,y,s,a,b,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><path fill="${a}" d="M0 0C-62 0-78-46-52-88C-44-70-34-64-28-66C-40-112-8-140 10-172C14-132 66-112 62-52C60-18 36 0 0 0Z"/><path fill="${b}" d="M2 0C-34 0-44-30-26-56C-20-46-14-44-10-46C-14-74 6-88 16-106C18-78 42-62 38-32C36-12 22 0 2 0Z"/><path fill="${c}" d="M4 0C-14 0-18-16-8-30C-2-24 2-28 6-46C10-30 22-24 20-12C19-4 12 0 4 0Z"/></g>`;
+const pts=[[560,390],[600,410],[640,372],[678,402],[470,415],[508,440],[585,350],[700,370],[430,330],[640,430]];
+// A
+svg('A',plan(`<path d="${fr(560,275,52)}" stroke-width="4"/><path d="M190 118L330 505M190 118L790 330" stroke="${O}" stroke-width="2" stroke-dasharray="10 9"/>${sat(190,110,.95,P,P,I)}
+${pts.map(([x,y],i)=>`<rect x="${x-13}" y="${y-13}" width="26" height="26" fill="${i%3?F:Y}" stroke="${P}"/>`).join('')}${cote(332,518,788,518)}${cote(850,48,850,502)}<circle cx="640" cy="395" r="92" stroke="${O}" stroke-width="2"/><path stroke="${O}" stroke-width="2" d="M726 362L890 250"/>`)+T(934,243,'foyers',24));
+const sheet=(y,f)=>`<path fill="${f}" d="M270 ${y}L520 ${y-96}L770 ${y}L520 ${y+96}Z"/>`;
+svg('A',plan(`${[440,415,390,365].map(y=>sheet(y,P)).join('')}<path d="M270 365V210M770 365V210M520 461V306" stroke="${O}" stroke-width="2" stroke-dasharray="8 8"/>${sheet(210,'#2d5682')}
+<path stroke-width="5" d="M392 200L552 138M432 216L592 154M512 248L672 186M552 264L712 202" opacity=".55"/><path stroke="${F}" stroke-width="15" d="M472 232L632 170"/><path stroke="${O}" stroke-width="2" d="M640 166L790 92H900"/>${cote(212,365,212,440)}`)+T(845,78,'p. 142',34,I)+T(170,410,'rapport',22));
+{let b='';const x0=70,cw=63,y0=150,sg=44;for(let n=0;n<=14;n++)b+=`<path d="M${x0+n*cw} ${y0-22}V${y0+5*sg+22}" stroke-width="${n===9?6:2.5}"/>`;for(let s=0;s<6;s++)b+=`<path d="M${x0} ${y0+s*sg}H${x0+14*cw}" stroke-width="${1.4+s*.6}" stroke="${O}"/>`;b+=`<path d="M${x0} ${y0-22}H${x0+14*cw}M${x0} ${y0+5*sg+22}H${x0+14*cw}"/>`;
+[4,11,7,2,9,4].forEach((o,i)=>{for(let f=4;f<=17;f++){const n=(o+f)%12;if([9,0,2,4,7].includes(n))b+=`<circle cx="${x0+(f-3.5)*cw}" cy="${y0+i*sg}" r="15" fill="${n===9?F:P}"/>`}});
+b+=cote(x0+cw,455,x0+5*cw,455)+cote(x0,85,x0+14*cw,85);svg('A',plan(b)+T(x0+3*cw,495,'position 1',24)+[5,7,9,12,15,17].map(f=>T(x0+(f-3.5)*cw,435,f,20,I)).join(''))}
+// B
+const v=(d,c,f='wood')=>`<path d="${d}" fill="${c}" stroke="#2a1a0c" stroke-width="2.5" stroke-linejoin="round" filter="url(#${f})"/>`,ci=(x,y,r)=>`M${x-r} ${y}A${r} ${r} 0 1 0 ${x+r} ${y}A${r} ${r} 0 1 0 ${x-r} ${y}Z`;
+svg('B',v('M0 0H1024V540H0Z','#33587c')+v(ci(735,205,118),'#e2b566','wv')+v('M0 350C150 250 280 270 410 330S690 260 1024 330V540H0Z','#8b6a44')+v('M0 430C190 340 380 390 560 420S860 350 1024 400V540H0Z','#5e432a','wv')+v('M0 500C250 440 480 470 1024 470V540H0Z','#3a2817')
++[[90,415,1],[165,398,.8],[880,400,1],[955,392,.85],[800,410,.7]].map(([x,y,s])=>v(`M${x-34*s} ${y}L${x} ${y-120*s}L${x+34*s} ${y}Z`,'#4c5a3a','wv')).join('')
++`<g stroke="#2a1a0c" stroke-width="2" filter="url(#wv)">${flame(500,448,1.55,'#a8472a','#d98a3d','#f0cf85')}</g><g stroke="#2a1a0c">${sat(215,120,.95,'#efe0c2','#b98a52','#2a1a0c',2.5)}</g>`);
+svg('B',v('M0 0H1024V540H0Z','#6b4b2e')+v('M130 455V120C260 70 400 80 512 135V470C400 415 260 405 130 455Z','#ead9b8')+v('M894 455V120C764 70 624 80 512 135V470C624 415 764 405 894 455Z','#dcc498')
++[170,215,260,305,350].map((y,i)=>v(`M180 ${y-8}C290 ${y-42} 380 ${y-32} ${i===4?380:460} ${y-(i===4?28:2)}V${y+(i===4?-14:12)}C380 ${y-18} 290 ${y-28} 180 ${y+6}Z`,i===2?'#b5532e':'#8b6a44')).join('')
++[170,350].map(y=>v(`M565 ${y-2}C650 ${y-32} 740 ${y-40} 845 ${y-8}V${y+6}C740 ${y-26} 650 ${y-18} 565 ${y+12}Z`,'#8b6a44')).join('')
++v('M757 335L795 300L925 430C945 455 910 485 888 465Z','#33587c','wv')+v(ci(690,235,128),'#3a2817','wv')+v(ci(690,235,104),'#f3e6cb')+v('M612 215H768V255H612Z','#b5532e')+v('M640 178H740V190H640ZM640 282H740V294H640Z','#8b6a44'));
+{let b=v('M0 0H1024V540H0Z','#c98f4e');b+=v('M0 0H1024V60C840 40 720 120 560 90S180 40 0 120Z','#7a4a26')+v('M0 540H1024V480C840 500 720 420 560 450S180 500 0 420Z','#7a4a26');
+[[176,'#3a2817'],[164,'#ead9b8'],[152,'#a8472a'],[140,'#ead9b8'],[128,'#33587c'],[114,'#3a2817'],[102,'#1a110a']].forEach(([r,c],i)=>b+=v(ci(430,270,r),c,i%2?'wv':'wood'));
+for(let k=0;k<36;k++){const a=k*Math.PI/18;b+=`<path d="M${430+140*Math.cos(a)} ${270+140*Math.sin(a)}L${430+152*Math.cos(a+.09)} ${270+152*Math.sin(a+.09)}L${430+164*Math.cos(a)} ${270+164*Math.sin(a)}L${430+152*Math.cos(a-.09)} ${270+152*Math.sin(a-.09)}Z" fill="${k%2?'#e2b566':'#3a2817'}"/>`}
+b+=v('M590 188H1024V352H590Z','#3a2817');[660,745,838,940].forEach(x=>b+=`<path d="M${x} 188V352" stroke="#e8d3a0" stroke-width="6"/>`);b+=[[703,270],[889,270]].map(([x,y])=>v(`M${x} ${y-20}L${x+20} ${y}L${x} ${y+20}L${x-20} ${y}Z`,'#ead9b8')).join('');b+=v('M60 180H120V360H60Z','#3a2817','wv');
+for(let s=0;s<6;s++)b+=`<path d="M90 ${204+s*26.4}H1024" stroke="#f3e6cb" stroke-width="${1.6+s*.6}"/>`;svg('B',b)}
+// C
+const print=(b)=>b+`<rect width="${W}" height="${Hh}" filter="url(#ink)" opacity=".5"/>`;
+svg('C',print(`<rect width="${W}" height="${Hh}" fill="${I}"/><path d="M250 150L330 540H900Z" fill="${Y}"/><circle cx="600" cy="1130" r="760" fill="${P}"/><path d="M250 150L345 415C470 372 610 360 740 382Z" fill="${Y}"/><g transform="translate(5 4)" opacity=".85">${sat(230,130,1.45,RU,P,I,4)}</g>${flame(520,408,.72,RU,F,Y)}${flame(410,425,.42,RU,F,Y)}${flame(632,402,.5,RU,F,Y)}`));
+svg('C',print(`<rect width="${W}" height="${Hh}" fill="${RU}"/><g transform="rotate(-7 512 300)"><rect x="262" y="60" width="470" height="640" fill="#8f3d20"/><rect x="240" y="42" width="470" height="640" fill="${I}"/>${[100,140,180,340,380,420,460].map((y,i)=>`<rect x="285" y="${y}" width="${i%3===2?240:380}" height="14" fill="${G}" opacity=".28"/>`).join('')}<rect x="272" y="216" width="406" height="84" fill="${Y}"/><rect x="285" y="232" width="380" height="16" fill="${G}"/><rect x="285" y="266" width="290" height="16" fill="${G}"/></g><circle cx="800" cy="330" r="150" fill="${P}"/>`)+T(800,318,'page',44,I,'middle','Zilla Slab,Georgia')+T(800,408,'142',108,Y,'middle','Zilla Slab,Georgia'));
+{let b=`<rect width="${W}" height="${Hh}" fill="${Y}"/><g transform="rotate(-14 512 270)"><rect x="-120" y="120" width="1300" height="300" fill="${G}"/>`;for(let n=0;n<14;n++)b+=`<rect x="${-60+n*92}" y="120" width="7" height="300" fill="${O}"/>`;
+[[RU,90],[P,366],[RU,642]].forEach(([c,x])=>b+=`<rect x="${x}" y="120" width="262" height="300" fill="${c}"/><rect x="${x+85}" y="120" width="7" height="300" fill="${O}"/><rect x="${x+177}" y="120" width="7" height="300" fill="${O}"/>`);
+for(let s=0;s<6;s++)b+=`<rect x="-120" y="${148+s*48}" width="1300" height="${2.5+s*.9}" fill="${I}"/>`;
+[[90,[0,2,0,2,0,2,0,2,0,2,0,2]],[366,[0,2,0,1,0,2,1,2,0,2,0,2]],[642,[0,1,0,2,0,2,0,2,1,2,0,1]]].forEach(([x,a])=>{for(let s=0;s<6;s++)for(const k of [0,1])b+=`<circle cx="${x+42+a[s*2+k]*92}" cy="${150+s*48}" r="19" fill="${(s+k)%5?I:Y}"/>`});svg('C',print(b+'</g>'))}
+// Menuiserie, d'après la photo du range-bûches
+const log=(x,y,r,c,k=0)=>`<g transform="translate(${x} ${y}) rotate(${k*47})"><circle r="${r}" fill="${N}"/><circle r="${r*.84}" fill="${c}"/><circle r="${r*.56}" fill="none" stroke="${RU}" stroke-width="${Math.max(1.6,r*.06)}" opacity=".75"/><circle r="${r*.28}" fill="none" stroke="${RU}" stroke-width="${Math.max(1.6,r*.06)}" opacity=".75"/><path d="M0 0L${r*.8} ${r*.1}" stroke="${N}" stroke-width="${Math.max(1.5,r*.07)}"/></g>`;
+const cols=[O,Y,I,OD,F];
+// empile des bûches de même rayon, en quinconce, depuis le bas
+const pile=(x,y,w,rows,r,s=0)=>{let b='';for(let j=0;j<rows;j++){const n=Math.floor((w-(j%2?r:0))/(2*r));const g=(w-(j%2?r:0)-n*2*r)/2;for(let i=0;i<n;i++)b+=log(x+g+(j%2?r:0)+r+i*2*r,y-r-j*r*1.74,r*.97,cols[(i*2+j*3+s)%5],i+j*2)}return b};
+const caseB=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${G}"/>`;
+const D1=()=>{let b=`<rect width="${W}" height="${Hh}" fill="${P}"/><circle cx="800" cy="120" r="300" fill="#2d5682"/>`;
+// meuble, avec l'échancrure qui épouse le manteau
+b+=`<path fill="${RU}" d="M470 28H900V540H400V150C440 140 468 110 470 62Z"/>`;
+b+=`<path fill="${G}" d="M492 48H878V130H440C470 112 490 86 492 62Z"/>`+caseB(420,150,130,150)+caseB(420,320,130,190)+caseB(570,150,308,205)+caseB(570,375,308,135);
+b+=pile(570,355,308,4,26)+pile(570,510,308,1,50,2)+pile(420,510,130,5,13,1)+[0,1,2,3,4,5,6].map(i=>`<path d="M${434+i*17} 300L${446+i*15} ${196+(i*37)%46}" stroke="${i%2?O:Y}" stroke-width="6" stroke-linecap="round"/>`).join('');
+// cheminée
+b+=`<path fill="${I}" d="M0 62H468C466 110 440 146 392 150V176H372V540H250V250H0Z"/><path fill="${O}" d="M0 150H392V176H0ZM250 250H372V264H250Z"/><rect y="250" width="250" height="290" fill="${G}"/>`+flame(125,540,1.35,RU,F,Y);return print(b)};
+const D2=()=>{let b=`<rect width="${W}" height="${Hh}" fill="${RU}"/>`;
+const cs=[[24,24,330,492],[378,24,250,300],[378,348,250,168],[652,24,160,492],[836,24,164,234],[836,282,164,234]];b+=cs.map(c=>caseB(...c)).join('');
+b+=pile(24,516,330,3,82)+pile(378,324,250,3,41,1)+pile(378,516,250,3,25,2)+pile(652,516,160,14,16,1);
+for(let i=0;i<11;i++)b+=`<path d="M${848+i*14} 258L${852+i*13.5} ${70+(i*53)%80}" stroke="${cols[i%5]}" stroke-width="6" stroke-linecap="round"/>`;
+b+=flame(918,505,1.05,RU,F,Y);return print(b)};
+document.querySelector('main').insertAdjacentHTML('beforeend',`<h2>Menuiserie, dans le style C</h2><p>D'après ta photo. À gauche, le meuble qui épouse le manteau de la cheminée. À droite, l'idée du projet : le bois rangé par taille, de la bûche à l'allume-feu.</p><div class="r" id="M" style="grid-template-columns:repeat(2,1fr)"></div>`);
+svg('M',D1());svg('M',D2());
+const D3=()=>{const r0=rnd2(23);
+const bill=(x,y,r,c,s,k)=>{const d=s<.62?`M${-r} 0A${r} ${r} 0 1 0 ${r} 0A${r} ${r} 0 1 0 ${-r} 0Z`:s<.82?`M${-r} 0A${r} ${r} 0 0 1 ${r} 0L${r*.1} ${r*.55}Z`:`M0 ${r*.75}L${-r*.88} ${-r*.45}A${r} ${r} 0 0 1 ${r*.88} ${-r*.45}Z`;
+ return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${s<.62?k*360:(k-.5)*50})"><path d="${d}" fill="${c}" stroke="#4a1f10" stroke-width="${Math.max(3,r*.13)}" stroke-linejoin="round"/>${s<.62?`<g fill="none" stroke="${RU}" stroke-width="${Math.max(1.6,r*.07)}"><circle r="${r*.58}"/><circle cx="${r*.05}" r="${r*.27}"/></g><path d="M${r*.1} 0L${r*.8} ${r*.16}" stroke="#4a1f10" stroke-width="${r*.08}"/>`:`<path d="M${-r*.45} ${-r*.3}Q0 ${-r*.55} ${r*.45} ${-r*.3}" fill="none" stroke="${RU}" stroke-width="${Math.max(1.6,r*.07)}"/>`}</g>`};
+// chaque bûche tombe à l'endroit le plus bas où elle tient
+const tas=(x,y,w,top,a,z,n)=>{const q=[];let b='';for(let i=0;i<n;i++){const r=a+r0()*(z-a);let best=null;for(let px=x+r;px<=x+w-r;px+=3){let py=y-r;for(const o of q){const dx=Math.abs(px-o.x),d=r+o.r;if(dx<d)py=Math.min(py,o.y-Math.sqrt(d*d-dx*dx))}if(!best||py>best.y)best={x:px,y:py,r}}if(best.y-r<top)continue;q.push(best);b+=bill(best.x,best.y,r,[O,I,Y,OD,I][Math.floor(r0()*5)],a>30?0:r0()*.78,r0())}return b};
+const back='#7a3019',lite='#cf7044',box=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${back}"/><path d="M${x} ${y}H${x+w}V${y+16}L${x+22} ${y+30}V${y+h}H${x}Z" fill="#5a2212"/>`;
+let b=`<rect width="${W}" height="${Hh}" fill="#1b3958"/>`;
+[620,480,350].forEach((r,i)=>b+=`<circle cx="130" cy="420" r="${r}" fill="${['#23476E','#2f5a80','#d98a3d'][i]}" opacity="${i==2?.55:1}"/>`);
+b+=`<rect y="492" width="${W}" height="48" fill="${OD}"/><path d="M0 492H${W}" stroke="${N}" stroke-width="4"/>`;
+// hotte et manteau
+b+=`<path fill="${O}" d="M0 0H232L274 96H0Z"/><path fill="${OD}" d="M196 0H232L274 96H232Z"/>`;
+b+=`<path fill="${I}" d="M0 92H416V116C414 158 384 176 344 184V206H0Z"/><path fill="${O}" d="M0 184H344V206H0ZM416 104V116C414 158 384 176 344 184H318C360 172 384 146 388 104Z"/>`;
+b+=`<rect x="252" y="206" width="78" height="286" fill="${I}"/><rect x="306" y="206" width="24" height="286" fill="${O}"/><path d="M252 296H330M252 392H330" stroke="${OD}" stroke-width="4"/>`;
+b+=`<path fill="#241a16" d="M0 206H252V492H0Z"/><path fill="${RU}" opacity=".35" d="M0 492V330C60 230 190 240 252 350V492Z"/>`;
+b+=flame(66,478,1.0,RU,F,Y)+flame(192,478,.85,RU,F,Y)+flame(128,482,1.42,RU,F,Y);
+b+=`<g stroke="#241a16" stroke-width="4"><rect x="24" y="462" width="210" height="28" rx="14" fill="${N}"/><circle cx="222" cy="476" r="14" fill="${O}"/></g>`;
+// meuble : flanc droit en perspective, puis façade découpée au profil du manteau
+b+=`<path fill="#8f3d20" d="M756 58L800 78V484L756 498Z"/><path fill="${lite}" d="M426 40H756L800 78H756V58H426Z"/>`;
+b+=`<path fill="${RU}" d="M426 46H764V500H344V196C392 188 424 160 426 116Z"/>`;
+b+=box(446,64,300,76)+box(362,216,112,112)+box(362,346,112,138)+box(492,158,254,186)+box(492,362,254,122);
+b+=`<path stroke="${lite}" stroke-width="5" d="M446 142H746M492 346H746M362 330H474M362 486H474M492 486H746"/>`;
+b+=tas(494,344,250,184,17,33,34)+tas(494,484,250,384,34,48,8)+tas(364,484,108,384,9,15,40);
+for(let i=0;i<9;i++)b+=`<path d="M${378+i*10} 327L${386+i*9} ${246+(i*31)%34}" stroke="${[O,Y,I][i%3]}" stroke-width="5" stroke-linecap="round"/>`;
+b+=`<g><rect x="560" y="104" width="78" height="36" rx="4" fill="${Y}"/><rect x="560" y="104" width="78" height="12" rx="4" fill="${F}"/><path d="M660 138L720 118M664 139L724 130" stroke="${I}" stroke-width="5" stroke-linecap="round"/></g>`;
+// radiateur
+for(let i=0;i<6;i++)b+=`<rect x="${842+i*34}" y="262" width="26" height="222" rx="13" fill="${I}"/><rect x="${860+i*34}" y="274" width="8" height="198" rx="4" fill="${O}"/>`;
+b+=`<path d="M842 300H1024M842 446H1024" stroke="${O}" stroke-width="9"/><path d="M856 484V500M992 484V500" stroke="${I}" stroke-width="10"/>`;
+return print(b)};
+document.querySelector('#M').insertAdjacentHTML('beforebegin','<p><b>Nouvelle version de l\'affiche de gauche :</b> le même meuble, avec le feu qui éclaire la pièce, des bûches irrégulières et le radiateur de la photo.</p><div id="M2" class="r" style="grid-template-columns:1fr;max-width:1024px;margin-bottom:24px"></div><p>Versions précédentes :</p>');
+svg('M2',D3());
+}</script></html>
