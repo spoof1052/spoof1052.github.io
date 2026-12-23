@@ -10,14 +10,14 @@ order: 6
 
 ## Le problème
 
-Aider à formuler des recommandations clients à partir de données de marché brutes, difficiles à lire telles quelles.
+Il fallait aider à faire des recommandations clients à partir de données de marché brutes, difficiles à lire telles quelles.
 
 ## Ce que j'ai fait
 
-- Nettoyage et analyse de plus de 100 000 observations et de 50 variables en Python (Pandas).
-- Construction d'un modèle de scoring pour classer les éléments du marché.
-- Un outil décisionnel Power BI à plusieurs vues, pour passer de la vue d'ensemble au détail.
+- J'ai nettoyé et analysé plus de 100 000 observations et 50 variables en Python (Pandas).
+- J'ai construit un modèle de scoring pour classer les éléments du marché.
+- J'ai fait un tableau de bord Power BI à plusieurs vues, pour passer de la vue d'ensemble au détail.
 
 ## Ce que ça a changé
 
-Les recommandations s'appuient sur un outil qu'on peut explorer, plutôt que sur un tableur.
+Pour préparer une recommandation, on explore l'outil au lieu de chercher dans un tableur.

@@ -11,18 +11,18 @@ repo: https://github.com/titxuancdx/dashboard_python_technical_check
 
 ## Le problème
 
-Le prix d'un contrôle technique varie beaucoup d'un garage à l'autre. Où est-il le plus cher en France, et qu'est-ce que la carte raconte ?
+Le prix d'un contrôle technique varie beaucoup d'un garage à l'autre. Je voulais savoir où il est le plus cher en France.
 
 ## Ce que j'ai fait
 
-J'ai découpé le code en trois modules indépendants, pour pouvoir changer une étape sans toucher aux autres :
+Le code est découpé en trois parties, pour changer une étape sans toucher aux autres :
 
 1. **Téléchargement** des tarifs publiés sur le site du gouvernement, avec Selenium ;
 2. **Traitement** des données : prix moyen par département et par type de véhicule ;
-3. **Dashboard** interactif : carte choroplèthe des prix moyens, filtres par région, département et type de véhicule.
+3. **Tableau de bord** interactif : une carte des prix moyens, avec des filtres par région, département et type de véhicule.
 
-J'ai construit le même dashboard deux fois, en Python avec Dash puis [en R](https://github.com/titxuancdx/dashboard_R_technical_check), pour comparer les deux écosystèmes.
+J'ai fait le même tableau de bord deux fois, en Python avec Dash puis [en R](https://github.com/titxuancdx/dashboard_R_technical_check), pour comparer les deux.
 
 ## Ce que ça a montré
 
-À la date de l'analyse (novembre 2023), les zones les plus peuplées, comme Paris, Rennes ou la Côte d'Azur, sont au-dessus de la moyenne, et les départements d'Auvergne-Rhône-Alpes sont étonnamment chers. Les données étant récupérées en direct, la carte se met à jour à chaque lancement.
+En novembre 2023, les zones les plus peuplées, comme Paris, Rennes ou la Côte d'Azur, étaient au-dessus de la moyenne. Plus surprenant : les départements d'Auvergne-Rhône-Alpes étaient chers aussi. Les tarifs sont récupérés à chaque lancement, donc la carte se met à jour toute seule.

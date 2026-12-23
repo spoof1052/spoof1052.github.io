@@ -26,4 +26,4 @@ Mon outil a été utilisé chaque semaine pendant les comités, et 3 équipes se
 
 ## Ce que j'en retiens
 
-Les ateliers m'ont autant servi que le code : sans eux, j'aurais pu prédire la mauvaise chose. Et un bon score ne suffit pas si personne n'ouvre l'outil.
+Les ateliers m'ont autant servi que le code : sans eux, j'aurais pu prédire la mauvaise chose. Et un bon score ne suffit pas si personne n'ouvre l'outil.

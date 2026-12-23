@@ -12,22 +12,22 @@ diagram: films
 
 ## Le problème
 
-Construire un vrai pipeline de données de bout en bout : aller chercher des données sur un site public, les stocker, les rendre interrogeables et les montrer dans une interface.
+Le but était de construire toute la chaîne : récupérer des données sur un site public, les stocker, pouvoir chercher dedans et les afficher dans une interface.
 
-## Ce que nous avons fait
+## Ce qu'on a fait
 
-En binôme, et j'ai participé au projet du début à la fin :
+On était deux, et j'ai participé du début à la fin :
 
 - **Collecte** des fiches de films de SensCritique avec Scrapy.
-- **Stockage** dans MongoDB, choisi pour sa souplesse avec des fiches de formes variées.
-- **Recherche plein texte** avec Elasticsearch, que nous avons choisi d'approfondir plutôt que de peaufiner la carte.
+- **Stockage** dans MongoDB, parce que les fiches n'ont pas toutes la même forme.
+- **Recherche plein texte** avec Elasticsearch, qu'on a préféré approfondir plutôt que de peaufiner la carte.
 - **Interface web** en Flask, avec HTML, CSS et JavaScript.
 - **Deux images Docker** orchestrées par Docker Compose : une pour la collecte, une pour l'application.
 
 ## Ce que ça a changé
 
-Tout le pipeline se lance avec `docker-compose up -d`, et une démo animée est dans le README.
+Tout se lance avec `docker-compose up -d`, et le README contient une démo animée.
 
 ## Ce que j'en retiens
 
-Nous avions utilisé Dash sur un projet précédent et voulions essayer autre chose : Flask était simple à prendre en main. La prochaine fois, je testerais Django pour ses protections de sécurité intégrées.
+On connaissait déjà Dash et on voulait essayer autre chose. Flask s'est pris en main facilement. La prochaine fois, j'essaierais Django, pour ses protections de sécurité déjà intégrées.
