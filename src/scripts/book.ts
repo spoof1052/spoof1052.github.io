@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createBook, createTable, createRoom, normals, crisp, PAGE_H, TOP_Z, type Mark } from './book-model';
 import { Paper } from './book-paper';
+import { createBookPosition, FICHE_STORAGE_KEY } from './book-position';
 
 /* ---------- données envoyées par Book.astro ---------- */
 type Project = {
@@ -463,10 +464,10 @@ function print(pi: number, over?: (c: CanvasRenderingContext2D) => void) {
   t.needsUpdate = true; renderer.initTexture(t); fresh[pi] = true;
 }
 function ensure(pi: number) { if (pi >= 0 && pi < 2 * n && !fresh[pi]) print(pi) }
-function around() { for (let pi = 2 * cur - 3; pi <= 2 * cur + 2; pi++) ensure(pi) }
+function around() { for (let pi = 2 * reading.cur - 3; pi <= 2 * reading.cur + 2; pi++) ensure(pi) }
 let ready = false, preparing = false;
 function prepare() {
-  const next = fresh.map((ok, pi) => ok ? -1 : pi).filter((pi) => pi >= 0).sort((a, b) => Math.abs(a - 2 * cur) - Math.abs(b - 2 * cur))[0];
+  const next = fresh.map((ok, pi) => ok ? -1 : pi).filter((pi) => pi >= 0).sort((a, b) => Math.abs(a - 2 * reading.cur) - Math.abs(b - 2 * reading.cur))[0];
   preparing = ready && next !== undefined; if (!preparing) return;
   if (!running && !fly) ensure(next);
   setTimeout(prepare, running ? 150 : 24);
@@ -491,14 +492,14 @@ let drag: { i: number; dir: number; p: number; s: number; y: number } | null = n
 const mq = matchMedia('(max-width:700px)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 let q: ReturnType<typeof setInterval>; // tourne plusieurs pages à la suite
-let cur = 0, side: 'left' | 'right' = 'right';
+const reading = createBookPosition({ pages: pages.length, phone: () => mq.matches });
 // [x du livre, y du livre, rotation du livre sur la table, inclinaison de la table, pivot de la table]
 const POSES: Record<string, number[]> = {
   closed: [-.47, .02, .17, -.55, .22], back: [.47, .02, -.17, -.55, -.22],
   center: [0, 0, 0, -.1, 0], right: [-.5, 0, 0, -.06, 0], left: [.5, 0, 0, -.06, 0],
 };
 const pz = [...POSES.closed], vz = Array(pz.length + 1).fill(0), GLIDE = 7; // vitesses (la dernière : distance de la caméra), et raideur du mouvement
-function poseName() { if (cur === 0) return 'closed'; if (cur === n) return 'back'; return mq.matches ? side : 'center' }
+function poseName() { if (reading.cur === 0) return 'closed'; if (reading.cur === n) return 'back'; return mq.matches ? reading.side : 'center' }
 // Distance de la caméra pour que le livre, fermé ou ouvert, tienne dans la fenêtre
 function distance(closed: boolean) {
   const needW = closed ? (mq.matches ? .76 : .68) : mq.matches ? .54 : 1.2, needH = closed ? .8 : mq.matches ? .8 : .83;
@@ -512,7 +513,7 @@ function fit() {
   // Redimensionner recrée toute l'image : seulement si la fenêtre a vraiment changé
   const size = W + 'x' + H2 + '@' + dpr(), resized = size !== lastSize; if (resized) { lastSize = size; setRatio(motionRatio()); renderer.setSize(W, H2, false); resize() }
   camera.aspect = w / h;
-  camera.userData.d = distance(cur === 0 || cur === n);
+  camera.userData.d = distance(reading.cur === 0 || reading.cur === n);
   camera.setViewOffset(w, h, -r.left, -r.top, W, H2);
   wake(); if (resized) draw();
 }
@@ -543,7 +544,7 @@ const veil = $('veil'), FLY = .95;
 const blank = (() => { const c = mkCanvas(64, 91), x = c.getContext('2d')!; x.fillStyle = PAPER; x.fillRect(0, 0, 64, 91); return tex(c) })();
 const store = { set(k: string, v: string) { try { sessionStorage.setItem(k, v) } catch { /* stockage bloqué : pas d'effet à l'arrivée */ } }, take(k: string) { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v } catch { return null } } };
 function takeOff(pi: number, dir: 1 | -1, done: () => void) {
-  land(); const i = Math.floor(pi / 2), sd = pi % 2; draw(); // la page est posée : sa géométrie est à jour
+  land(); reading.setBusy(true); const i = Math.floor(pi / 2), sd = pi % 2; draw(); // la page est posée : sa géométrie est à jour
   const src = sd ? model.leaves[i].mB : model.leaves[i].mF, mat = matOf(i, sd), geo = src.geometry.clone();
   geo.applyMatrix4(src.matrixWorld);
   const mesh = new THREE.Mesh(geo, crisp(mat.clone())); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
@@ -552,7 +553,7 @@ function takeOff(pi: number, dir: 1 | -1, done: () => void) {
 const chrome = (o: number) => document.querySelectorAll<HTMLElement>('.book-head, .foot').forEach((e) => { e.style.opacity = o === 1 ? '' : String(o) });
 // Retire la feuille volante et remet la page dans le livre
 function land() {
-  if (!fly) return; const { mesh, i, sd } = fly; fly = null; posed = false;
+  if (!fly) return; const { mesh, i, sd } = fly; fly = null; reading.setBusy(false); posed = false;
   matOf(i, sd).map = (mesh.material as THREE.MeshStandardMaterial).map; scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); veil.style.opacity = '0'; chrome(1);
 }
 const corner = new THREE.Vector3(), eye = new THREE.Vector3();
@@ -573,11 +574,11 @@ function flap() {
   chrome(Math.max(0, 1 - t / .3)); // l'en-tête et les boutons s'effacent devant la page
 }
 function openFiche(r: Region) {
-  if (fly) return; const pi = pageOf('p-' + r.fiche), href = r.href!;
+  if (reading.isBusy() || reading.isHeld()) return; const pi = pageOf('p-' + r.fiche), href = r.href!;
   if (reduce.matches || !visible().includes(pi) || !settled()) { location.assign(href); return }
   const pre = document.createElement('link'); pre.rel = 'prefetch'; pre.href = href; document.head.append(pre);
   takeOff(pi, 1, () => {
-    store.set('livre-fiche', new URL(href, location.href).pathname); store.set('livre-retour', r.fiche!);
+    store.set(FICHE_STORAGE_KEY, new URL(href, location.href).pathname); store.set('livre-retour', r.fiche!);
     history.replaceState(null, '', '#' + r.fiche); location.assign(href);
   });
 }
@@ -589,7 +590,7 @@ function comeBack(slug: string) {
 }
 // Livre ouvert d'emblée à un endroit, sans animation
 function openAt(at: number, sd: 'left' | 'right') {
-  clearInterval(q); cur = at; side = sd; for (let i = 0; i < n; i++) { sheet[i].set(Tg[i] = Pp[i] = i < at ? 1 : 0); V[i] = 0 }
+  clearInterval(q); reading.openAt(at, sd); for (let i = 0; i < n; i++) { sheet[i].set(Tg[i] = Pp[i] = i < at ? 1 : 0); V[i] = 0 }
   posed = false; ui(); POSES[poseName()].forEach((v, i) => { pz[i] = v }); vz.fill(0); camera.position.z = camera.userData.d;
 }
 // Un bouton imprimé sur la page s'enfonce brièvement quand on le touche
@@ -663,15 +664,14 @@ function physics(dt: number) {
 /* ---------- navigation ---------- */
 // Pages visibles : les deux pages de la double page, ou une seule sur téléphone
 function visible(): number[] {
-  if (cur === 0) return [0]; if (cur === n) return [2 * n - 1];
-  const L = 2 * cur - 1, R = 2 * cur; return mq.matches ? [side === 'left' ? L : R] : [L, R];
+  return reading.visible();
 }
 const linksBox = $('links');
 function ui() {
   const vis = visible(); around();
-  $('label').textContent = cur === 0 ? T.open : vis.map((p) => pages[p].short).join(' · ');
-  $('ctrl').style.setProperty('--done', String(cur === 0 ? 0 : (vis[vis.length - 1] + 1) / pages.length)); // avancée dans le livre
-  ($('prev') as HTMLButtonElement).disabled = cur === 0; ($('next') as HTMLButtonElement).disabled = cur === n;
+  $('label').textContent = reading.cur === 0 ? T.open : vis.map((p) => pages[p].short).join(' · ');
+  $('ctrl').style.setProperty('--done', String(reading.cur === 0 ? 0 : (vis[vis.length - 1] + 1) / pages.length)); // avancée dans le livre
+  ($('prev') as HTMLButtonElement).disabled = reading.cur === 0; ($('next') as HTMLButtonElement).disabled = reading.cur === n;
   // Liens de la page visible, aussi en HTML : utilisables au clavier et par les lecteurs d'écran
   linksBox.replaceChildren(...vis.flatMap((p) => {
     const regs = (regions[p] ?? []).filter((r) => r.href && r.label && !(r.mail && r.label.includes('@')));
@@ -690,11 +690,11 @@ function ui() {
   fit();
 }
 function turn(i: number, t: number) { posed = false; Tg[i] = t; if (!rigid(i)) sheet[i].turn(t); wake() }
-function next() { if (fly || cur === n) return; if (mq.matches && cur > 0 && side === 'left') { side = 'right'; return ui() } turn(cur, 1); cur++; side = 'left'; ui() }
-function prev() { if (fly || cur === 0) return; if (mq.matches && cur < n && side === 'right') { side = 'left'; return ui() } cur--; turn(cur, 0); side = 'right'; ui() }
+function next() { const result = reading.next(); if (result.status === 'refused') return; if (result.turn) turn(result.turn.sheet, result.turn.to); ui() }
+function prev() { const result = reading.prev(); if (result.status === 'refused') return; if (result.turn) turn(result.turn.sheet, result.turn.to); ui() }
 function go(t: number, sd: 'left' | 'right' = 'left') {
-  if (fly) return; clearInterval(q);
-  const step = () => { if (cur === t) { clearInterval(q); side = sd; ui(); return } if (cur < t) { turn(cur, 1); cur++; side = 'left' } else { cur--; turn(cur, 0); side = 'right' } ui() };
+  if (!reading.startTrajet(t, sd)) return; clearInterval(q);
+  const step = () => { const result = reading.trajetStep(); if (result.status === 'refused') { clearInterval(q); return } if (result.status === 'step') turn(result.turn.sheet, result.turn.to); else clearInterval(q); ui() };
   step(); q = setInterval(step, reduce.matches ? 0 : 170);
 }
 const goPage = (pi: number) => { const [t, sd] = spreadOf(pi); go(t, sd) };
@@ -718,10 +718,10 @@ type Hit = { i: number; sd: number; tab?: boolean; reg?: Region };
 function pick(e: PointerEvent): Hit | null {
   cast(e); const hit = ray.intersectObjects(model.pickables.filter((o) => o.visible), false)[0]; if (!hit) return null;
   const { i, side: sd, tab, board, spine } = hit.object.userData as { i: number; side: number; tab?: boolean; board?: boolean; spine?: boolean };
-  if (spine) return cur === 0 ? { i: 0, sd: 0 } : cur === n ? { i: n - 1, sd: 1 } : null;
+  if (spine) return reading.cur === 0 ? { i: 0, sd: 0 } : reading.cur === n ? { i: n - 1, sd: 1 } : null;
   if (tab) return { i, sd, tab: true };
   // Livre ouvert, le bord d'un plat qui dépasse compte comme la page posée dessus
-  if (board && cur > 0 && cur < n) return i === 0 ? { i: cur - 1, sd: 1 } : { i: cur, sd: 0 };
+  if (board && reading.cur > 0 && reading.cur < n) return i === 0 ? { i: reading.cur - 1, sd: 1 } : { i: reading.cur, sd: 0 };
   const u = hit.uv!.x, lx = (sd ? 1 - u : u) * PW, ly = (1 - hit.uv!.y) * PH;
   return { i, sd, reg: (regions[i * 2 + sd] || []).find((R) => lx >= R.x && lx <= R.x + R.w && ly >= R.y && ly <= R.y + R.h) };
 }
@@ -731,8 +731,8 @@ function local(e: PointerEvent) {
 }
 let pd: { x: number; y: number; h: Hit | null; dir: number; i: number; gx: number; gy: number } | null = null;
 stage.addEventListener('pointerdown', (e) => {
-  if (e.button > 0 || fly) return; const h = pick(e); let dir = 0; const i = h ? h.i : -1;
-  if (h && !h.tab) { if (i === cur && cur < n && (!mq.matches || cur === 0 || side === 'right')) dir = 1; else if (i === cur - 1 && (!mq.matches || cur === n || side === 'left')) dir = -1 }
+  if (e.button > 0 || reading.isBusy() || reading.isHeld()) return; const h = pick(e); let dir = 0; const i = h ? h.i : -1;
+  if (h && !h.tab) { if (i === reading.cur && reading.cur < n && (!mq.matches || reading.cur === 0 || reading.side === 'right')) dir = 1; else if (i === reading.cur - 1 && (!mq.matches || reading.cur === n || reading.side === 'left')) dir = -1 }
   const L = local(e); pd = { x: e.clientX, y: e.clientY, h, dir, i, gx: L ? Math.max(-.98, Math.min(.98, L.x)) : dir, gy: L ? (L.y + H / 2) / H : .5 }; stage.setPointerCapture(e.pointerId);
 });
 let hover: PointerEvent | null = null;
@@ -743,7 +743,7 @@ stage.addEventListener('pointermove', (e) => {
     hover = running ? null : e; return;
   }
   const dx = e.clientX - pd.x;
-  if (!drag && pd.dir && Math.abs(dx) > 6 && Math.sign(dx) === -pd.dir) { drag = { i: pd.i, dir: pd.dir, p: Pp[pd.i], s: Math.abs(pd.gx), y: pd.gy }; wake(); stage.style.cursor = 'grabbing' }
+  if (!drag && pd.dir && Math.abs(dx) > 6 && Math.sign(dx) === -pd.dir && reading.grab(pd.i, pd.dir)) { clearInterval(q); drag = { i: pd.i, dir: pd.dir, p: Pp[pd.i], s: Math.abs(pd.gx), y: pd.gy }; wake(); stage.style.cursor = 'grabbing' }
   if (drag) {
     const L = local(e); if (L) {
       // la page suit le doigt depuis l'endroit où on l'a attrapée
@@ -756,15 +756,15 @@ function release(e: PointerEvent) {
   if (!pd) return; const dx = e.clientX - pd.x, dy = e.clientY - pd.y;
   if (drag) {
     const { i, dir } = drag, p = drag.p; drag = null; stage.style.cursor = 'grab';
-    if (dir > 0) { if (p > .32 || V[i] > 1.1) { turn(i, 1); cur = i + 1; side = 'left' } else turn(i, 0) }
-    else { if (p < .68 || V[i] < -1.1) { turn(i, 0); cur = i; side = 'right' } else turn(i, 1) } ui();
+    const turned = dir > 0 ? p > .32 || V[i] > 1.1 : p < .68 || V[i] < -1.1;
+    const result = reading.release(i, dir, turned); if (result.status === 'refused') return; if (result.turn) turn(result.turn.sheet, result.turn.to); ui();
   } else if (e.type === 'pointerup') {
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? next() : prev();
     else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && pd.h) {
       const h = pd.h;
       if (h.tab) goPage(MARKS[h.i].page);
-      else if (h.reg && cur > 0 && cur < n || h.reg && h.reg.mail) { press(h.i * 2 + h.sd, h.reg!); openRegion(h.reg!) }
-      else (h.i < cur ? prev : next)();
+      else if (h.reg && reading.cur > 0 && reading.cur < n || h.reg && h.reg.mail) { press(h.i * 2 + h.sd, h.reg!); openRegion(h.reg!) }
+      else (h.i < reading.cur ? prev : next)();
     }
   }
   pd = null;
@@ -775,6 +775,7 @@ new ResizeObserver(fit).observe(stage); addEventListener('resize', fit); mq.addE
 /* ---------- liens profonds : /#travaux, /#contact, /#<projet> ---------- */
 const HASH: Record<string, string> = { travaux: D.projects[0] ? 'p-' + D.projects[0].slug : 'about', work: D.projects[0] ? 'p-' + D.projects[0].slug : 'about', 'a-propos': 'about', about: 'about', parcours: 'path', background: 'path', competences: 'skills', skills: 'skills', contact: 'contact', sommaire: 'toc' };
 function fromHash() {
+  if (reading.isHeld() || reading.isBusy()) return;
   const h = decodeURIComponent(location.hash.slice(1)); if (!h) return;
   const pi = pageOf(HASH[h] ?? 'p-' + h); if (pi >= 0) setTimeout(() => goPage(pi), 450);
 }
