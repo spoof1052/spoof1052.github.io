@@ -1,6 +1,6 @@
 ---
 title: "Feux détectés par satellite en France"
-summary: "Un pipeline de données automatisé et gratuit sur 26 ans de détections de feux de la NASA : ingestion incrémentale, DuckDB et dbt, porte de qualité bloquante, Dagster, exécution quotidienne sur GitHub Actions, comparaison avec les feux déclarés aux pompiers, météo et occupation du sol, modèle de risque de grands feux naturels avec prévision par département jusqu'à 15 jours, alertes, données ouvertes, chat sur les données et tableau de bord public."
+summary: "Un tableau de bord public des feux en France, mis à jour chaque jour. Il s'appuie sur 26 ans de détections satellite de la NASA et prévoit le risque par département."
 period: "Décembre 2026"
 context: "Projet personnel"
 stack: ["Python", "DuckDB", "dbt", "Dagster", "scikit-learn", "GitHub Actions", "GitHub Pages", "Cloudflare Workers AI", "GeoParquet", "Plotly", "pytest", "ruff", "mypy"]

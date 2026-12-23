@@ -1,6 +1,6 @@
 ---
 title: "Woodworking: two made-to-measure pieces"
-summary: "A finished log store and a pivoting bookcase in the works, both based on real measurements and checked before cutting."
+summary: "A log store I built, and a pivoting bookcase that's still on paper."
 period: "November 2026"
 context: "Personal projects, woodworking"
 stack: ["Python", "Parametric design", "Solid fir", "Screw rules"]

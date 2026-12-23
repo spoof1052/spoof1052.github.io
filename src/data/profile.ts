@@ -11,15 +11,15 @@ export const links = {
 
 export const about: Record<Lang, string[]> = {
   fr: [
-    "Je suis ingénieur diplômé d'ESIEE Paris, spécialisé en science des données et en intelligence artificielle. Ce qui m'intéresse, c'est le moment où un modèle quitte le notebook et sert à quelqu'un.",
-    "Chez Bouygues Telecom Entreprises, j'ai suivi un cas d'usage de bout en bout : ateliers avec les équipes métier, préparation de 12 mois de tickets, modèle prédictif, puis tableaux de bord et recommandations pour le comité de direction.",
-    "J'utilise au quotidien l'IA générative et les outils agentiques comme Claude et Claude Code. J'ai passé un semestre en Corée du Sud et dix mois en Australie, et je travaille aussi bien en français qu'en anglais.",
+    "Je suis ingénieur diplômé d'ESIEE Paris, en data science et IA. Ce qui me plaît, c'est quand un modèle sort du notebook et que quelqu'un s'en sert vraiment.",
+    "Chez Bouygues Telecom Entreprises, j'ai suivi un projet du début à la fin. J'ai travaillé avec les équipes métier, préparé 12 mois de tickets et entraîné un modèle, puis fait des tableaux de bord et des recommandations pour le comité de direction.",
+    "Je me sers de Claude et de Claude Code tous les jours. J'ai étudié un semestre en Corée du Sud et passé dix mois en Australie : je travaille aussi bien en anglais qu'en français.",
     'En dehors du code : basket en club, photo, menuiserie et cuisine du monde.',
   ],
   en: [
-    "I'm an engineer from ESIEE Paris, specialised in data science and artificial intelligence. What I care about is the moment a model leaves the notebook and starts helping someone.",
-    'At Bouygues Telecom Entreprises I owned a use case end to end: workshops with business teams, cleaning 12 months of support tickets, a predictive model, then dashboards and recommendations for the executive committee.',
-    'I use generative AI and agentic tools such as Claude and Claude Code every day. I spent a semester in South Korea and ten months in Australia, and I work as comfortably in English as in French.',
+    "I'm an engineer from ESIEE Paris, specialised in data science and AI. What I enjoy is seeing a model leave the notebook and someone actually use it.",
+    "At Bouygues Telecom Entreprises, I followed a project from start to finish. I worked with the business teams, prepared 12 months of support tickets and trained a model, then built dashboards and wrote recommendations for the executive committee.",
+    "I use Claude and Claude Code every day. I studied in South Korea for a semester and spent ten months in Australia, so I'm as comfortable working in English as in French.",
     'Away from the keyboard: club basketball, photography, woodworking and cooking food from everywhere.',
   ],
 };
