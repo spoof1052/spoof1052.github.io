@@ -29,7 +29,9 @@ const T = D.t;
 
 /* ---------- palette « atelier » ---------- */
 const OAK = '#D9C3A0', OAKD = '#CDB48C', GRA = '#2F3437', SLATE = '#3A3F42', IVORY = '#F4EBDD',
-  PENCIL = '#23476E', WALNUT = '#4E3F2C', RUST = '#B5532E', PAPER = '#F7F1E6';
+  PENCIL = '#23476E', WALNUT = '#4E3F2C', RUST = '#B5532E', PAPER = '#F7F1E6',
+  // Encres des petits textes : plus foncées que celles des titres, parce que des lettres fines paraissent plus claires
+  INK = '#15181A', SEPIA = '#2E2214', NAVY = '#17324F';
 const SLAB = '"Zilla Slab", Rockwell, Georgia, serif', SANS = '"Atkinson Hyperlegible", system-ui, sans-serif';
 
 /* ---------- mise en page d'une page : 1024 × 1454, onglets à part ---------- */
@@ -38,18 +40,23 @@ type Ctx = CanvasRenderingContext2D;
 type Region = { x: number; y: number; w: number; h: number; go?: number; href?: string; mail?: boolean; label?: string; group?: string; fiche?: string };
 const F = (w: number, s: number, fam = SANS) => `${w} ${s}px ${fam}`;
 
+// Écrit une ligne ; les petits textes fins reçoivent un trait à peine plus épais, pour rester bien noirs à l'écran
+function ink(c: Ctx, t: string, x: number, y: number, size: number, w: number, col: string) {
+  c.fillText(t, x, y); if (w > 400 || size > 40) return;
+  c.strokeStyle = col; c.lineWidth = .7; c.lineJoin = 'round'; c.strokeText(t, x, y);
+}
 function wrap(c: Ctx, t: string, x: number, y: number, maxW: number, size: number, w: number, lh: number, col: string, fam = SANS) {
   c.font = F(w, size, fam); c.fillStyle = col; c.textAlign = 'left';
   let line = '';
   for (const wd of t.split(' ')) {
     const tst = line ? line + ' ' + wd : wd;
-    if (c.measureText(tst).width > maxW && line) { c.fillText(line, x, y); y += size * lh; line = wd } else line = tst;
+    if (c.measureText(tst).width > maxW && line) { ink(c, line, x, y, size, w, col); y += size * lh; line = wd } else line = tst;
   }
-  if (line) { c.fillText(line, x, y); y += size * lh }
+  if (line) { ink(c, line, x, y, size, w, col); y += size * lh }
   return y;
 }
 function txt(c: Ctx, t: string, x: number, y: number, size: number, w: number, col: string, al: CanvasTextAlign = 'left', fam = SANS) {
-  c.font = F(w, size, fam); c.fillStyle = col; c.textAlign = al; c.fillText(t, x, y); c.textAlign = 'left';
+  c.font = F(w, size, fam); c.fillStyle = col; c.textAlign = al; ink(c, t, x, y, size, w, col); c.textAlign = 'left';
 }
 // Taille de police qui fait tenir un texte sur une largeur donnée
 function fitSize(c: Ctx, t: string, maxW: number, size: number, w: number, fam = SANS) {
@@ -58,12 +65,12 @@ function fitSize(c: Ctx, t: string, maxW: number, size: number, w: number, fam =
 function rr(c: Ctx, x: number, y: number, w: number, h: number, r: number | number[]) {
   c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
 }
-const num = (c: Ctx, side: number, n: number | string) => txt(c, String(n), side ? PAD : PW - PAD, PH - 64, 28, 400, 'rgba(47,52,55,.5)', side ? 'left' : 'right');
+const num = (c: Ctx, side: number, n: number | string) => txt(c, String(n), side ? PAD : PW - PAD, PH - 64, 28, 400, 'rgba(21,24,26,.75)', side ? 'left' : 'right');
 function head(c: Ctx, k: number, kicker: string, title: string, y = PAD + 40) {
-  if (kicker) txt(c, kicker.toUpperCase(), PAD, y, 26 * k, 700, PENCIL);
+  if (kicker) txt(c, kicker.toUpperCase(), PAD, y, 26 * k, 700, NAVY);
   return wrap(c, title, PAD, y + 84 * k, PW - PAD * 2, 74 * k, 700, 1.04, GRA, SLAB) + 16 * k;
 }
-const para = (c: Ctx, t: string, y: number, k: number, size = 33) => wrap(c, t, PAD, y, PW - PAD * 2, size * k, 400, 1.42, 'rgba(47,52,55,.9)') + 18 * k;
+const para = (c: Ctx, t: string, y: number, k: number, size = 33) => wrap(c, t, PAD, y, PW - PAD * 2, size * k, 400, 1.42, INK) + 18 * k;
 // Étiquettes sur plusieurs lignes
 function tags(c: Ctx, list: string[], x0: number, y: number, k: number, maxW = PW - PAD * 2) {
   const s = 23 * k, h = 42 * k; c.font = F(700, s); let x = x0;
@@ -71,7 +78,7 @@ function tags(c: Ctx, list: string[], x0: number, y: number, k: number, maxW = P
     const w = c.measureText(t).width + 32 * k;
     if (x + w > x0 + maxW && x > x0) { x = x0; y += h + 10 * k }
     c.strokeStyle = GRA; c.lineWidth = 2.5; rr(c, x, y, w, h, 6); c.stroke();
-    txt(c, t, x + 16 * k, y + h * .68, s, 700, GRA); x += w + 10 * k;
+    txt(c, t, x + 16 * k, y + h * .68, s, 700, INK); x += w + 10 * k;
   }
   return y + h + 14 * k;
 }
@@ -256,8 +263,8 @@ pages.push({
       c.font = F(main ? 700 : 400, s, main ? SLAB : SANS);
       let t = label; const maxW = PW - PAD * 2 - 110 - (x - PAD);
       if (c.measureText(t).width > maxW) { while (c.measureText(t + '…').width > maxW && t.length > 4) t = t.slice(0, -1); t = t.trimEnd() + '…' }
-      txt(c, t, x, y + h * .7, s, main ? 700 : 400, GRA, 'left', main ? SLAB : SANS);
-      txt(c, String(n), PW - PAD, y + h * .7, s, main ? 700 : 400, main ? GRA : WALNUT, 'right');
+      txt(c, t, x, y + h * .7, s, main ? 700 : 400, main ? GRA : INK, 'left', main ? SLAB : SANS);
+      txt(c, String(n), PW - PAD, y + h * .7, s, main ? 700 : 400, main ? GRA : SEPIA, 'right');
       R.push({ x: PAD, y, w: PW - PAD * 2, h, go: pageOf(id), label }); y += h;
     };
     row(T.about, 'about', true);
@@ -275,7 +282,7 @@ pages.push({
     for (const p of D.about) y = para(c, p, y, k, 31);
     y += 6 * k; c.fillStyle = OAK; rr(c, PAD, y, PW - PAD * 2, 74 * k, 8); c.fill();
     c.fillStyle = '#5BA36B'; c.beginPath(); c.arc(PAD + 34, y + 37 * k, 9, 0, 7); c.fill();
-    wrap(c, D.hero.status, PAD + 60, y + 47 * k, PW - PAD * 2 - 80, 26 * k, 700, 1.2, GRA);
+    wrap(c, D.hero.status, PAD + 60, y + 47 * k, PW - PAD * 2 - 80, 26 * k, 700, 1.2, INK);
     num(c, side, numbered.get('about')!); return y + 74 * k;
   },
 });
@@ -286,10 +293,10 @@ D.projects.forEach((p) => pages.push({
     c.save(); c.beginPath(); c.rect(0, 0, PW, AH); c.clip(); (ART[p.slug] ?? ((c, w, h) => genericArt(c, w, h, idx(p))))(c, PW, AH); c.restore();
     const kick = `${p.kind === 'data' ? T.work : T.side} · ${String(idx(p) + 1).padStart(2, '0')}`;
     let y = AH + 78;
-    txt(c, kick.toUpperCase(), PAD, y, 26 * k, 700, PENCIL); txt(c, p.period, PW - PAD, y, 26 * k, 400, WALNUT, 'right');
+    txt(c, kick.toUpperCase(), PAD, y, 26 * k, 700, NAVY); txt(c, p.period, PW - PAD, y, 26 * k, 400, SEPIA, 'right');
     y = wrap(c, p.title, PAD, y + 78 * k, PW - PAD * 2, 66 * k, 700, 1.06, GRA, SLAB) + 10 * k;
     y = para(c, shortSummary(p.summary), y, k, 35);
-    y = wrap(c, p.context, PAD, y - 2 * k, PW - PAD * 2, 27 * k, 400, 1.35, WALNUT) + 14 * k;
+    y = wrap(c, p.context, PAD, y - 2 * k, PW - PAD * 2, 27 * k, 400, 1.35, SEPIA) + 14 * k;
     const st = p.stack.length > 8 ? [...p.stack.slice(0, 7), `+${p.stack.length - 7}`] : p.stack;
     y = tags(c, st, PAD, y - 12 * k, k * 1.12);
     let x = PAD; const by = Math.max(y + 24 * k, PH - 250);
@@ -305,9 +312,9 @@ pages.push({
     let y = head(c, k, T.cvKicker, T.path);
     for (const s of D.path) {
       c.fillStyle = '#D9CDB6'; c.fillRect(PAD, y, PW - PAD * 2, 3);
-      txt(c, s.when, PAD, y + 44 * k, 25 * k, 700, PENCIL);
+      txt(c, s.when, PAD, y + 44 * k, 25 * k, 700, NAVY);
       let yy = wrap(c, s.title, PAD, y + 90 * k, PW - PAD * 2, 34 * k, 700, 1.15, GRA, SLAB);
-      yy = wrap(c, s.text, PAD, yy + 2, PW - PAD * 2, 29 * k, 400, 1.36, '#3A3F42');
+      yy = wrap(c, s.text, PAD, yy + 2, PW - PAD * 2, 29 * k, 400, 1.36, INK);
       y = yy + 8 * k;
     }
     num(c, side, numbered.get('path')!); return y;
@@ -319,9 +326,9 @@ pages.push({
     for (const s of D.skills) {
       c.fillStyle = '#D9CDB6'; c.fillRect(PAD, y, PW - PAD * 2, 3);
       let yy = wrap(c, s.label, PAD, y + 46 * k, PW - PAD * 2, 30 * k, 700, 1.15, GRA, SLAB);
-      y = wrap(c, s.tools, PAD, yy + 2, PW - PAD * 2, 27 * k, 400, 1.34, '#3A3F42') + 6 * k;
+      y = wrap(c, s.tools, PAD, yy + 2, PW - PAD * 2, 27 * k, 400, 1.34, INK) + 6 * k;
     }
-    y = wrap(c, D.coursework, PAD, y + 34 * k, PW - PAD * 2, 24 * k, 400, 1.35, WALNUT);
+    y = wrap(c, D.coursework, PAD, y + 34 * k, PW - PAD * 2, 24 * k, 400, 1.35, SEPIA);
     num(c, side, numbered.get('skills')!); return y;
   },
 });
@@ -340,7 +347,7 @@ pages.push({
     button(c, R, 'GitHub', x, y, false, { href: D.contact.github }, 34);
     y += 170;
     c.fillStyle = '#D9CDB6'; c.fillRect(PAD, y - 60, PW - PAD * 2, 3);
-    const ye = wrap(c, T.classicNote, PAD, y, PW - PAD * 2, 28 * k, 400, 1.4, WALNUT);
+    const ye = wrap(c, T.classicNote, PAD, y, PW - PAD * 2, 28 * k, 400, 1.4, SEPIA);
     R.push({ x: PAD, y: y - 36, w: PW - PAD * 2, h: ye - y + 40, href: D.classicHref, label: T.classic });
     num(c, side, numbered.get('contact')!); return y;
   },
