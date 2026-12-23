@@ -61,6 +61,31 @@ function endpaper() {
   }, true, true);
 }
 
+// Texte imprimé toujours net : au lieu de calculer toute la scène en plus grand puis de la réduire, on lit la page en
+// quatre points à l'intérieur de chaque pixel de l'écran, dans une version deux fois plus fine, et on en fait la moyenne
+// (sur des valeurs proches de la perception, pour garder la graisse des lettres). Même netteté à chaque image, page en
+// mouvement comprise, pour un coût limité aux pages. La lueur du papier en l'air réutilise la même lecture.
+export function crisp<M extends THREE.MeshStandardMaterial>(m: M): M {
+  m.onBeforeCompile = printed; return m;
+}
+function printed(s: THREE.WebGLProgramParametersWithUniforms) {
+  s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
+    vec2 du = dFdx( vMapUv ), dv = dFdy( vMapUv );
+    vec4 sampledDiffuseColor = sqrt( texture2D( map, vMapUv + du * .125 + dv * .375, -1. ) ) + sqrt( texture2D( map, vMapUv - du * .125 - dv * .375, -1. ) )
+      + sqrt( texture2D( map, vMapUv + du * .375 - dv * .125, -1. ) ) + sqrt( texture2D( map, vMapUv - du * .375 + dv * .125, -1. ) );
+    sampledDiffuseColor *= sampledDiffuseColor * .0625;
+    diffuseColor *= sampledDiffuseColor;`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= sampledDiffuseColor.rgb;');
+}
+
+// Ombres sans grain. three.js tire au hasard, pour chaque pixel, l'endroit où il lit l'ombre : cela laisse une trame visible
+// sur le papier. On lit à la place neuf points fixes, pondérés vers le centre : le bord de l'ombre est lisse.
+const PENUMBRA = /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \([^;]*;/;
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(PENUMBRA, `
+  radius *= .45; shadow = 0.;
+  for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ )
+    shadow += float( ( 2 - abs( i ) ) * ( 2 - abs( j ) ) ) * texture( shadowMap, vec3( shadowCoord.xy + vec2( i, j ) * radius, shadowCoord.z ) );
+  shadow *= .0625;`);
+
 /* ---------- grille de sommets recalculée à chaque mouvement ---------- */
 type Put = (k: number, x: number, y: number, z: number) => void;
 // Normales d'un maillage, calculées directement dans les tableaux : même résultat que computeVertexNormals de three.js,
@@ -121,7 +146,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
   const board = (front: boolean) => {
     const g = new THREE.Group(), body = new THREE.Mesh(bodyGeo, clothMat); if (!front) body.position.z = -B;
     const w = BOARD_W - bev * 2, h = BOARD_H - bev * 2, fg = new THREE.PlaneGeometry(w, h); fg.translate(w / 2 + bev, 0, 0);
-    const face = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ side: front ? THREE.FrontSide : THREE.BackSide, roughness: 1, metalness: 1, bumpMap: weaveAt(9, 13), bumpScale: .7 }));
+    const face = new THREE.Mesh(fg, crisp(new THREE.MeshStandardMaterial({ side: front ? THREE.FrontSide : THREE.BackSide, roughness: 1, metalness: 1, bumpMap: weaveAt(9, 13), bumpScale: .7 })));
     face.position.z = front ? B + .0004 : -B - .0004;
     const ig = new THREE.PlaneGeometry(1 - GAP, PAGE_H); ig.translate((1 - GAP) / 2, 0, 0);
     const inside = new THREE.Mesh(ig, new THREE.MeshStandardMaterial({ map: end, roughness: .9, side: front ? THREE.BackSide : THREE.FrontSide })); inside.position.z = front ? -.0004 : .0004;
@@ -160,8 +185,9 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
   for (let i = 0; i < n; i++) {
     const grid = new Grid(COLS, ROWS);
     for (let j = 0; j <= ROWS; j++) for (let c = 0; c <= COLS; c++) grid.uv[(j * (COLS + 1) + c) * 2] = SS[c];
-    const mat = (side: THREE.Side) => new THREE.MeshStandardMaterial({ side, roughness: .93, emissive: 0xffe0b0, emissiveIntensity: 0 });
+    const mat = (side: THREE.Side) => crisp(new THREE.MeshStandardMaterial({ side, roughness: .93, emissive: 0xffe0b0, emissiveIntensity: 0 }));
     const mF = add(new THREE.Mesh(grid.geo, mat(THREE.FrontSide))), mB = add(new THREE.Mesh(grid.geo, mat(THREE.BackSide)));
+    mF.renderOrder = mB.renderOrder = -1; // d'abord les pages : ce qu'elles cachent n'est pas calculé pour rien
     mF.userData = { i, side: 0 }; mB.userData = { i, side: 1 }; pickables.push(mF, mB); leaves.push({ mF, mB, grid });
   }
 
@@ -170,7 +196,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
     const i = +k, g = new Grid(8, 1), cv = document.createElement('canvas'); cv.width = 384; cv.height = Math.round(384 * (TAB_H + .02) / TAB_W);
     // Deux textures distinctes : un clone partagerait sa source et raterait la mise à jour après le chargement des polices
     const [tF, tB] = [0, 1].map(() => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }); tB.wrapS = THREE.RepeatWrapping; tB.repeat.x = -1;
-    const ms = [[tF, THREE.FrontSide], [tB, THREE.BackSide]].map(([t, side]) => { const m = add(new THREE.Mesh(g.geo, new THREE.MeshStandardMaterial({ map: t as THREE.Texture, side: side as THREE.Side, alphaTest: .5, roughness: .6 }))); m.userData = { i, side: side === THREE.BackSide ? 1 : 0, tab: true }; pickables.push(m); return m });
+    const ms = [[tF, THREE.FrontSide], [tB, THREE.BackSide]].map(([t, side]) => { const m = add(new THREE.Mesh(g.geo, crisp(new THREE.MeshStandardMaterial({ map: t as THREE.Texture, side: side as THREE.Side, alphaTest: .5, roughness: .6 })))); m.userData = { i, side: side === THREE.BackSide ? 1 : 0, tab: true }; pickables.push(m); return m });
     const paint = () => { const c = cv.getContext('2d')!; c.clearRect(0, 0, cv.width, cv.height); drawTab(c, mk, cv.width, cv.height); tF.needsUpdate = tB.needsUpdate = true };
     return { i, mk, g, ms, paint };
   });
@@ -349,7 +375,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
       }
       // En l'air, la feuille laisse passer un peu de lumière
       const glow = air ? .2 * Math.sin(Math.PI * p) : 0;
-      for (const m of [lf.mF, lf.mB]) { const mt = m.material as THREE.MeshStandardMaterial; mt.emissiveMap = mt.map; mt.emissiveIntensity = glow }
+      for (const m of [lf.mF, lf.mB]) (m.material as THREE.MeshStandardMaterial).emissiveIntensity = glow;
       // Sous une autre page, seul le bord supérieur sert : il porte l'onglet
       for (let j = seen ? 0 : ROWS; j <= ROWS; j++) {
         const yn = j / ROWS, y = (yn - .5) * PAGE_H; let cv = tmp, dz: number;
@@ -398,7 +424,7 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
 export function createTable() {
   const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(5, 5); t.offset.set(.13, .31); t.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ map: t, roughness: .6 }));
-  m.receiveShadow = true;
+  m.receiveShadow = true; m.renderOrder = 1; // en dernier : le bois caché par le livre n'est pas calculé
   return { mesh: m, setWood(im: HTMLImageElement) { t.image = im; t.needsUpdate = true } };
 }
 // Une pièce sombre avec une grande fenêtre et deux panneaux clairs : c'est ce qui se reflète dans la dorure

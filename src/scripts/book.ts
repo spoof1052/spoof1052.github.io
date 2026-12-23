@@ -1,7 +1,7 @@
 // Livre 3D de la page d'accueil : les pages sont dessinées dans des canvas,
 // puis posées sur le modèle 3D du livre (book-model.ts). Ici : dessin des pages, caméra, navigation.
 import * as THREE from 'three';
-import { createBook, createTable, createRoom, normals, PAGE_H, TOP_Z, type Mark } from './book-model';
+import { createBook, createTable, createRoom, normals, crisp, PAGE_H, TOP_Z, type Mark } from './book-model';
 import { Paper } from './book-paper';
 
 /* ---------- données envoyées par Book.astro ---------- */
@@ -396,17 +396,17 @@ function paint(i: number, side: number, cv: HTMLCanvasElement) {
 const stage = document.getElementById('stage')!, $ = (id: string) => document.getElementById(id)!;
 let renderer: THREE.WebGLRenderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch { location.replace(D.classicHref); throw new Error('webgl') }
-// Deux définitions. À l'arrêt, une seule image, calculée plus finement que l'écran (jusqu'à 3 pixels par pixel CSS) puis
-// réduite par le navigateur : le texte en ressort bien plus net. En mouvement, une définition plus légère, que l'œil ne
-// distingue pas et que la carte graphique tient à chaque image. Les deux sont plafonnées en nombre total de pixels.
+// Une seule définition, en mouvement comme à l'arrêt : celle de l'écran, pixel pour pixel. La netteté du texte vient de la
+// matière des pages (voir « crisp »). Seule limite : un très grand écran, au-delà de 9 millions de pixels.
+// Un téléphone très dense (3 pixels par point) qui peine peut descendre à 2 pendant le mouvement, jamais en dessous.
 const area = () => Math.max(1, innerWidth * innerHeight), dpr = () => devicePixelRatio || 1;
-const sharpRatio = () => Math.max(Math.min(dpr(), 2), Math.min(dpr() * 2, 3, Math.sqrt(9e6 / area())));
-let ease = 1; // baisse encore si l'appareil peine
-const motionRatio = () => Math.max(.8, Math.min(dpr(), 2, Math.max(1, Math.sqrt(4.5e6 / area()))) * ease);
-renderer.setPixelRatio(motionRatio()); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+const fullRatio = () => Math.max(Math.min(dpr(), 1.25), Math.min(dpr(), 3, Math.sqrt(9e6 / area())));
+let effort = 0; // 0 : tout ; 1 : ombres une image sur deux ; 2 : en plus, définition 2 sur un téléphone très dense
+const motionRatio = () => effort > 1 ? Math.min(fullRatio(), Math.max(2, fullRatio() * .66)) : fullRatio();
+renderer.setPixelRatio(fullRatio()); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.NeutralToneMapping;
 stage.prepend(renderer.domElement);
-const FOV = 22; // champ vertical de la zone du livre
+const FOV = 22, TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2)); // champ vertical de la zone du livre
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, .25, 40);
 scene.background = new THREE.Color(0xb08d5f); scene.environment = createRoom(renderer); scene.environmentIntensity = .62;
 // « pose » incline la table entière (comme si on déplaçait la caméra) ; « inner » place le livre sur la table
@@ -422,69 +422,58 @@ const model = createBook(n, MARKS, PENCIL,
     txt(c, m.label, w / 2, h * .52, fitSize(c, m.label, w - 50, 74, 700, SLAB), 700, GRA, 'center', SLAB);
   }, spineArt);
 inner.add(model.book);
-const maxAniso = renderer.capabilities.getMaxAnisotropy();
+const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy()); // la lecture en quatre points fait le reste
 const tex = (cv: HTMLCanvasElement, srgb = true) => { const t = new THREE.CanvasTexture(cv); t.anisotropy = maxAniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t };
 const mkCanvas = (w = CW, h = CH) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c };
 // Matière qui porte la page (i, côté) : le plat pour les deux couvertures, la feuille pour les autres
 const matOf = (i: number, sd: number) => (i === 0 && !sd ? model.front.face : i === n - 1 && sd ? model.back.face : sd ? model.leaves[i].mB : model.leaves[i].mF).material as THREE.MeshStandardMaterial;
-type Sheet = { cvs: HTMLCanvasElement[]; T: THREE.CanvasTexture[] };
-const sheets: Sheet[] = [];
-for (let i = 0; i < n; i++) {
-  const cvs = [mkCanvas(), mkCanvas()], Tx = cvs.map((c) => tex(c)); sheets.push({ cvs, T: Tx });
-  Tx.forEach((t, sd) => { matOf(i, sd).map = t });
-}
+// Une texture par page, à la taille de l'écran. Elles sont toutes dessinées dans la même feuille de brouillon,
+// puis envoyées à la carte graphique : une seule grande image en mémoire, au lieu d'une par page.
+const draft = mkCanvas(), prints = pages.map((_, pi) => { const t = tex(draft); matOf(pi >> 1, pi % 2).map = t; return t });
 const masks = [false, true].map((isBack) => {
   const cv = mkCanvas(1024, PH), t = tex(cv, false), m = matOf(isBack ? n - 1 : 0, +isBack); m.roughnessMap = m.metalnessMap = t;
   return () => { const c = cv.getContext('2d')!; c.setTransform(isBack ? -1 : 1, 0, 0, 1, isBack ? PW : 0, 0); (isBack ? backArt : coverArt)(c, true); t.needsUpdate = true };
 });
 function repaint() {
-  fresh.fill(false); fitK.length = 0; masks.forEach((m) => m()); model.repaint(); hiKey = ''; posed = false; around(); wake();
+  fresh.fill(false); fitK.length = 0; masks.forEach((m) => m()); model.repaint(); posed = false; around(); wake();
 }
 // Les pages sont dessinées à la demande : celles qu'on voit et leurs voisines tout de suite, les autres une par une
-// quand le livre est immobile. Le chargement ne bloque plus, et aucune page n'arrive sans son texte.
-const fresh: boolean[] = Array(2 * n).fill(false);
-function ensure(pi: number) {
-  if (pi < 0 || pi >= 2 * n || fresh[pi]) return false;
-  const i = pi >> 1, sd = pi % 2; paint(i, sd, sheets[i].cvs[sd]); sheets[i].T[sd].needsUpdate = true; return fresh[pi] = true;
+// quand le livre est immobile. Le chargement ne bloque pas, et aucune page n'arrive sans son texte.
+const fresh: boolean[] = Array(2 * n).fill(false), widths: number[] = Array(2 * n).fill(0);
+const maxTex = Math.min(renderer.capabilities.maxTextureSize, 4096), memory = small ? 170e6 : 340e6;
+// Largeur d'une page dessinée : deux points par pixel d'écran (jusqu'à 3 par pixel CSS), pour la lecture en quatre points,
+// dans la limite de la mémoire prévue pour l'ensemble des pages
+function pageWidth(pi: number) {
+  const closed = pi === 0 || pi === 2 * n - 1, px = stage.clientHeight * Math.max(fullRatio(), Math.min(dpr() * 2, 3)) / (2 * (distance(closed) - TOP_Z) * TAN);
+  const cap = Math.sqrt(memory / (2 * n) / (PH / PW * 4 * 4 / 3));
+  return Math.max(256, Math.min(maxTex, cap, Math.ceil(px * 1.03 / 32) * 32)) & ~3;
 }
+function print(pi: number, over?: (c: CanvasRenderingContext2D) => void) {
+  const W = pageWidth(pi), H2 = Math.round(PH * W / PW), t = prints[pi];
+  if (draft.width !== W || draft.height !== H2) { draft.width = W; draft.height = H2 }
+  paint(pi >> 1, pi % 2, draft); over?.(draft.getContext('2d')!);
+  if (widths[pi] !== W) { t.dispose(); widths[pi] = W }
+  t.needsUpdate = true; renderer.initTexture(t); fresh[pi] = true;
+}
+function ensure(pi: number) { if (pi >= 0 && pi < 2 * n && !fresh[pi]) print(pi) }
 function around() { for (let pi = 2 * cur - 3; pi <= 2 * cur + 2; pi++) ensure(pi) }
+let ready = false, preparing = false;
 function prepare() {
   const next = fresh.map((ok, pi) => ok ? -1 : pi).filter((pi) => pi >= 0).sort((a, b) => Math.abs(a - 2 * cur) - Math.abs(b - 2 * cur))[0];
-  if (next === undefined) return;
-  if (!running && !fly) { ensure(next); renderer.initTexture(sheets[next >> 1].T[next % 2]) }
+  preparing = ready && next !== undefined; if (!preparing) return;
+  if (!running && !fly) ensure(next);
   setTimeout(prepare, running ? 150 : 24);
 }
-
-/* ---------- pages visibles en haute définition ----------
-   Toutes les feuilles ont une texture légère (CW). Les pages ouvertes à l'écran sont redessinées
-   dans deux textures à la taille réelle de la page en pixels d'écran : le texte reste net
-   sans charger en mémoire une grande texture par page. */
-const maxTex = Math.min(renderer.capabilities.maxTextureSize, 4096);
-type Hi = { cv: HTMLCanvasElement; t: THREE.CanvasTexture | null };
-const hiSlots: Hi[] = [0, 1].map(() => ({ cv: document.createElement('canvas'), t: null }));
-let hiKey = '', hiOn: [number, number][] = [];
-function hiWidth() {
-  // Largeur d'une page à l'écran, en pixels réels : à la distance visée par la caméra, une unité de scène
-  // (la largeur d'une page) occupe hauteur / (2·d·tan(fov/2)) pixels. La texture est dessinée à cette taille,
-  // texel pour pixel : le navigateur trace le texte à sa taille finale, sans le réduire ensuite (ce qui le floute).
-  const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), px = stage.clientHeight * sharpRatio() / (2 * (camera.userData.d - TOP_Z) * t);
-  return Math.max(256, Math.min(maxTex, Math.ceil(px * 1.03 / 32) * 32));
+// La fenêtre a changé de taille : les pages sont redessinées à leur nouvelle taille une fois le geste fini
+let retouch: ReturnType<typeof setTimeout>;
+function resize() {
+  clearTimeout(retouch); retouch = setTimeout(() => {
+    widths.forEach((w, pi) => { if (fresh[pi] && Math.abs(pageWidth(pi) / w - 1) > .04) fresh[pi] = false });
+    if (fresh.every(Boolean)) return; around(); wake(); if (!preparing) prepare();
+  }, 200);
 }
-function sharpen() {
-  const W = hiWidth(), vis = visible(), key = vis.join(',') + '@' + W;
-  if (key === hiKey) return; hiKey = key;
-  for (const [i, sd] of hiOn) matOf(i, sd).map = sheets[i].T[sd];
-  hiOn = [];
-  vis.forEach((pi, k) => {
-    const i = pi % 2 ? (pi - 1) / 2 : pi / 2, sd = pi % 2, slot = hiSlots[k];
-    const H2 = Math.round(PH * W / PW);
-    if (slot.cv.width !== W || slot.cv.height !== H2) { slot.cv.width = W; slot.cv.height = H2; slot.t?.dispose(); slot.t = null }
-    paint(i, sd, slot.cv);
-    // Texture déjà à la bonne taille : pas de mipmaps, qui mélangent avec une version réduite et floutent le texte
-    if (!slot.t) { slot.t = tex(slot.cv); slot.t.generateMipmaps = false; slot.t.minFilter = THREE.LinearFilter } else slot.t.needsUpdate = true;
-    matOf(i, sd).map = slot.t; hiOn.push([i, sd]);
-  });
-}
+// La carte graphique peut perdre sa mémoire (onglet resté longtemps en arrière-plan) : on redessine tout
+renderer.domElement.addEventListener('webglcontextrestored', () => { scene.environment = createRoom(renderer); repaint(); if (!preparing) prepare() });
 
 /* ---------- pose du livre ---------- */
 const H = PAGE_H;
@@ -503,17 +492,20 @@ const POSES: Record<string, number[]> = {
 };
 const pz = [...POSES.closed], vz = Array(pz.length + 1).fill(0), GLIDE = 7; // vitesses (la dernière : distance de la caméra), et raideur du mouvement
 function poseName() { if (cur === 0) return 'closed'; if (cur === n) return 'back'; return mq.matches ? side : 'center' }
+// Distance de la caméra pour que le livre, fermé ou ouvert, tienne dans la fenêtre
+function distance(closed: boolean) {
+  const needW = closed ? (mq.matches ? .76 : .68) : mq.matches ? .54 : 1.2, needH = closed ? .8 : mq.matches ? .8 : .83;
+  return Math.max(needH / TAN, needW / (TAN * stage.clientWidth / stage.clientHeight)) + TOP_Z;
+}
 function fit() {
   // Le canvas couvre toute la fenêtre (la table passe sous l'en-tête et les boutons), mais la caméra
   // est cadrée sur la zone du livre : une page qui se soulève n'est donc jamais coupée.
   const w = stage.clientWidth, h = stage.clientHeight, r = stage.getBoundingClientRect(), W = renderer.domElement.clientWidth, H2 = renderer.domElement.clientHeight;
   if (!w || !h) return;
   // Redimensionner recrée toute l'image : seulement si la fenêtre a vraiment changé
-  const size = W + 'x' + H2, resized = size !== lastSize; if (resized) { lastSize = size; renderer.setSize(W, H2, false) }
+  const size = W + 'x' + H2 + '@' + dpr(), resized = size !== lastSize; if (resized) { lastSize = size; setRatio(motionRatio()); renderer.setSize(W, H2, false); resize() }
   camera.aspect = w / h;
-  const closed = cur === 0 || cur === n;
-  const needW = closed ? (mq.matches ? .76 : .68) : mq.matches ? .54 : 1.2, needH = closed ? .8 : mq.matches ? .8 : .83, t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-  camera.userData.d = Math.max(needH / t, needW / (t * w / h)) + TOP_Z;
+  camera.userData.d = distance(cur === 0 || cur === n);
   camera.setViewOffset(w, h, -r.left, -r.top, W, H2);
   wake(); if (resized) draw();
 }
@@ -521,19 +513,16 @@ let lastSize = '';
 camera.userData.d = 5; camera.position.set(0, 0, 5);
 
 /* ---------- animation : on ne calcule d'images que lorsque quelque chose bouge ---------- */
-let last = 0, begun = 0, running = false, spent = 0, count = 0, before = 0, locked = false, posed = false, polish: ReturnType<typeof setTimeout>;
-function wake() { clearTimeout(polish); if (!running) { running = true; last = begun = 0; spent = count = 0; setRatio(motionRatio()); requestAnimationFrame(frame) } }
-// Le livre vient de s'arrêter : on redessine une fois les pages visibles et la scène en pleine définition
-function refine() { if (running || fly) return; sharpen(); setRatio(sharpRatio()); draw() }
+let last = 0, begun = 0, running = false, spent = 0, count = 0, before = 0, locked = false, posed = false;
+function wake() { if (!running) { running = true; last = begun = 0; spent = count = 0; setRatio(motionRatio()); requestAnimationFrame(frame) } }
 // Redessine sans lancer d'animation (un bouton qui s'enfonce, par exemple)
 function touch() { if (!running) draw() }
-// Si les images tardent, la définition en mouvement baisse d'un cran. Si cela n'accélère rien (téléphone bridé à
-// 30 images par seconde pour économiser la batterie), on revient à la définition d'avant.
+// Si les images tardent, on allège ce qui ne se voit pas, jamais le texte. Si cela n'accélère rien (téléphone bridé à
+// 30 images par seconde pour économiser la batterie), on revient en arrière et on n'y touche plus.
 function pace() {
-  const mean = spent / count; spent = count = 0;
-  if (locked) return;
-  if (before && mean > before * .88) { ease /= .78; locked = true; setRatio(motionRatio()); return }
-  before = 0; if (mean > 21 && ease > .5) { before = mean; ease *= .78; setRatio(motionRatio()) }
+  const mean = spent / count; spent = count = 0; if (locked) return;
+  if (before && mean > before * .92) { effort--; locked = true } else if (mean > 21 && effort < (fullRatio() > 2 ? 2 : 1)) { before = mean; effort++ } else before = 0;
+  setRatio(motionRatio());
 }
 function setRatio(r: number) { if (renderer.getPixelRatio() !== r) renderer.setPixelRatio(r) }
 const settled = () => !drag && Pp.every((p, i) => p === Tg[i] && sheet[i].still);
@@ -547,10 +536,10 @@ const veil = $('veil'), FLY = .95;
 const blank = (() => { const c = mkCanvas(64, 91), x = c.getContext('2d')!; x.fillStyle = PAPER; x.fillRect(0, 0, 64, 91); return tex(c) })();
 const store = { set(k: string, v: string) { try { sessionStorage.setItem(k, v) } catch { /* stockage bloqué : pas d'effet à l'arrivée */ } }, take(k: string) { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v } catch { return null } } };
 function takeOff(pi: number, dir: 1 | -1, done: () => void) {
-  land(); const i = Math.floor(pi / 2), sd = pi % 2; sharpen(); draw(); // la page est posée : sa géométrie est à jour
+  land(); const i = Math.floor(pi / 2), sd = pi % 2; draw(); // la page est posée : sa géométrie est à jour
   const src = sd ? model.leaves[i].mB : model.leaves[i].mF, mat = matOf(i, sd), geo = src.geometry.clone();
   geo.applyMatrix4(src.matrixWorld);
-  const mesh = new THREE.Mesh(geo, mat.clone()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  const mesh = new THREE.Mesh(geo, crisp(mat.clone())); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   mat.map = blank; fly = { mesh, from: Float32Array.from(geo.attributes.position.array), i, sd, t: dir > 0 ? 0 : 1, dir, done }; wake();
 }
 const chrome = (o: number) => document.querySelectorAll<HTMLElement>('.book-head, .foot').forEach((e) => { e.style.opacity = o === 1 ? '' : String(o) });
@@ -598,9 +587,9 @@ function openAt(at: number, sd: 'left' | 'right') {
 }
 // Un bouton imprimé sur la page s'enfonce brièvement quand on le touche
 function press(pi: number, r: Region) {
-  if (!settled()) return; sharpen(); const k = visible().indexOf(pi), slot = hiSlots[k], key = hiKey; if (k < 0 || !slot.t) return;
-  const c = slot.cv.getContext('2d')!; c.fillStyle = 'rgba(181,83,46,.45)'; rr(c, r.x, r.y, r.w, r.h, 6); c.fill(); slot.t.needsUpdate = true; touch();
-  setTimeout(() => { if (hiKey !== key) return; paint(Math.floor(pi / 2), pi % 2, slot.cv); slot.t!.needsUpdate = true; touch() }, 190);
+  if (!settled()) return;
+  print(pi, (c) => { c.fillStyle = 'rgba(181,83,46,.45)'; rr(c, r.x, r.y, r.w, r.h, 6); c.fill() }); touch();
+  setTimeout(() => { print(pi); touch() }, 190);
 }
 
 function step(real: number) {
@@ -626,20 +615,20 @@ function step(real: number) {
 function draw() {
   // Formes et ombres ne sont recalculées que si une page ou le livre a bougé depuis la dernière image
   const still = settled(); if (!still || !posed) model.update(Pp, V, S, sheet);
-  const place = pz[0] + ',' + pz[1] + ',' + pz[2]; if (!still || !posed || fly || place !== lastPlace) renderer.shadowMap.needsUpdate = true;
+  const place = pz[0] + ',' + pz[1] + ',' + pz[2]; if (!posed && still || (!still || fly || place !== lastPlace) && (!effort || !running || ++turnstile % 2)) renderer.shadowMap.needsUpdate = true;
   posed = still; lastPlace = place;
   inner.position.set(pz[0], pz[1], 0); inner.rotation.z = pz[2]; pose.rotation.set(pz[3], pz[4], 0); flap();
   renderer.render(scene, camera);
 }
-let lastPlace = '';
+let lastPlace = '', turnstile = 0;
 function frame(ts: number) {
   if (last && ts - last < 250) { spent += ts - last; count++ }
-  // Les premières images d'un mouvement sont plus longues (la définition change) : on ne rattrape pas ce retard, sinon la vue sauterait
+  // Les premières images d'un mouvement sont parfois plus longues : on ne rattrape pas ce retard, sinon la vue sauterait
   const real = Math.min(begun++ < 4 ? .017 : .07, (ts - (last || ts)) / 1000) || .016; last = ts;
   const rest = step(real);
   if (count >= 14) pace();
   draw();
-  if (rest) { running = false; polish = setTimeout(refine, 90) } else requestAnimationFrame(frame);
+  if (rest) { running = false; if (renderer.getPixelRatio() !== fullRatio()) { setRatio(fullRatio()); draw() } } else requestAnimationFrame(frame);
 }
 function physics(dt: number) {
   for (let i = 0; i < n; i++) {
@@ -798,18 +787,18 @@ Promise.all([
   // Montre une fois à la carte graphique les feuilles encore cachées, sans rien en dessiner : elle prépare
   // leurs matières maintenant, et la première page tournée ne l'attend pas
   const hidden = model.leaves.flatMap((l) => [l.mF, l.mB]).filter((m) => !m.visible);
-  for (const m of hidden) { const mt = m.material as THREE.MeshStandardMaterial; mt.emissiveMap = mt.map; m.visible = true; m.geometry.setDrawRange(0, 0) }
+  for (const m of hidden) { m.visible = true; m.geometry.setDrawRange(0, 0) }
   renderer.render(scene, camera);
   for (const m of hidden) { m.visible = false; m.geometry.setDrawRange(0, Infinity) }
-  prepare();
+  ready = true; prepare();
 });
 (window as unknown as Record<string, unknown>).__book = { next, prev, go, goPage, pages, Pp,
   // Pour les captures : fige le livre dans un état donné, sans attendre l'animation
   snap(at: number, sd: 'left' | 'right' = 'left', part = 0, vel = 0) {
-    openAt(at, sd); if (part) { Pp[at] = part; V[at] = vel; S[at] = 1 } running = true; sharpen(); setRatio(sharpRatio()); draw();
+    openAt(at, sd); if (part) { Pp[at] = part; V[at] = vel; S[at] = 1 } running = true; setRatio(fullRatio()); draw();
   },
   // Avance la simulation d'un certain temps puis dessine une image
-  film(sec: number, hold?: [number, number, number, number]) { for (let t = 0; t < sec; t += 1 / 60) { if (hold) sheet[hold[0]].hold(hold[1], hold[2], hold[3]); step(1 / 60) } if (settled()) sharpen(); setRatio(sharpRatio()); draw(); return [settled(), ...Pp] },
+  film(sec: number, hold?: [number, number, number, number]) { for (let t = 0; t < sec; t += 1 / 60) { if (hold) sheet[hold[0]].hold(hold[1], hold[2], hold[3]); step(1 / 60) } setRatio(fullRatio()); draw(); return [settled(), ...Pp] },
   // Même chose sans dessiner, et accès au modèle : pour mesurer que rien ne traverse les plats
   advance(sec: number) { for (let t = 0; t < sec - 1e-6; t += 1 / 60) step(1 / 60); model.update(Pp, V, S, sheet); posed = false }, model,
   view: () => [...pz, camera.position.z], comeBack, flyAt(slug: string, t: number) { if (!fly) takeOff(pageOf('p-' + slug), 1, () => {}); fly!.t = t; running = true; draw() } };
