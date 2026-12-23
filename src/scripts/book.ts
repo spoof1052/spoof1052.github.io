@@ -408,8 +408,8 @@ try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'hi
 // Un téléphone très dense (3 pixels par point) qui peine peut descendre à 2 pendant le mouvement, jamais en dessous.
 const area = () => Math.max(1, innerWidth * innerHeight), dpr = () => devicePixelRatio || 1;
 const fullRatio = () => Math.max(Math.min(dpr(), 1.25), Math.min(dpr(), 3, Math.sqrt(9e6 / area())));
-let effort = 0; // 0 : tout ; 1 : ombres une image sur deux ; 2 : en plus, définition 2 sur un téléphone très dense
-const motionRatio = () => effort > 1 ? Math.min(fullRatio(), Math.max(2, fullRatio() * .66)) : fullRatio();
+let effort = 0; // 0 : tout ; 1 : définition 2 pendant le mouvement, sur un téléphone très dense seulement
+const motionRatio = () => effort ? Math.min(fullRatio(), Math.max(2, fullRatio() * .66)) : fullRatio();
 renderer.setPixelRatio(fullRatio()); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.NeutralToneMapping;
 stage.prepend(renderer.domElement);
@@ -520,15 +520,15 @@ let lastSize = '';
 camera.userData.d = 5; camera.position.set(0, 0, 5);
 
 /* ---------- animation : on ne calcule d'images que lorsque quelque chose bouge ---------- */
-let last = 0, begun = 0, running = false, spent = 0, count = 0, before = 0, locked = false, posed = false;
+let last = 0, begun = 0, running = false, spent = 0, count = 0, before = 0, slow = 0, locked = false, posed = false;
 function wake() { if (!running) { running = true; last = begun = 0; spent = count = 0; setRatio(motionRatio()); requestAnimationFrame(frame) } }
 // Redessine sans lancer d'animation (un bouton qui s'enfonce, par exemple)
 function touch() { if (!running) draw() }
-// Si les images tardent, on allège ce qui ne se voit pas, jamais le texte. Si cela n'accélère rien (téléphone bridé à
+// Si les images tardent deux fois de suite sur un téléphone très dense, on baisse un peu la définition. Si cela n'accélère rien (téléphone bridé à
 // 30 images par seconde pour économiser la batterie), on revient en arrière et on n'y touche plus.
 function pace() {
   const mean = spent / count; spent = count = 0; if (locked) return;
-  if (before && mean > before * .92) { effort--; locked = true } else if (mean > 21 && effort < (fullRatio() > 2 ? 2 : 1)) { before = mean; effort++ } else before = 0;
+  if (before && mean > before * .92) { effort = 0; locked = true } else { before = 0; slow = mean > 21 ? slow + 1 : 0; if (slow > 1 && !effort && fullRatio() > 2) { before = mean; effort = 1 } }
   setRatio(motionRatio());
 }
 function setRatio(r: number) { if (renderer.getPixelRatio() !== r) renderer.setPixelRatio(r) }
@@ -622,12 +622,13 @@ function step(real: number) {
 function draw() {
   // Formes et ombres ne sont recalculées que si une page ou le livre a bougé depuis la dernière image
   const still = settled(); if (!still || !posed) model.update(Pp, V, S, sheet);
-  const place = pz[0] + ',' + pz[1] + ',' + pz[2]; if (!posed && still || (!still || fly || place !== lastPlace) && (!effort || !running || ++turnstile % 2)) renderer.shadowMap.needsUpdate = true;
+  // L'ombre suit la page à chaque image : en retard d'une seule, la page se ferait de l'ombre à elle-même et clignoterait
+  const place = pz[0] + ',' + pz[1] + ',' + pz[2]; if (!posed || !still || fly || place !== lastPlace) renderer.shadowMap.needsUpdate = true;
   posed = still; lastPlace = place;
   inner.position.set(pz[0], pz[1], 0); inner.rotation.z = pz[2]; pose.rotation.set(pz[3], pz[4], 0); flap();
   renderer.render(scene, camera);
 }
-let lastPlace = '', turnstile = 0;
+let lastPlace = '';
 function frame(ts: number) {
   if (last && ts - last < 250) { spent += ts - last; count++ }
   // Les premières images d'un mouvement sont parfois plus longues : on ne rattrape pas ce retard, sinon la vue sauterait
