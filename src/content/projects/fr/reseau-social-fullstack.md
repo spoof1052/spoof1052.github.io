@@ -12,11 +12,11 @@ diagram: reseau
 
 ## Le problème
 
-Le cours Fullstack Data demandait une application complète autour des données. Nous avons choisi un réseau social : il oblige à gérer des comptes, des contenus, des relations entre utilisateurs et une vraie question de sécurité.
+Le cours Fullstack Data demandait une application complète autour des données. On a choisi un réseau social, parce qu'il faut y gérer des comptes, des contenus, des relations entre utilisateurs, et prendre la sécurité au sérieux.
 
-## Ce que nous avons fait
+## Ce qu'on a fait
 
-En équipe, nous avons construit les éléments ci-dessous. J'ai participé au projet du début à la fin.
+C'est un travail d'équipe, et j'y ai participé du début à la fin.
 
 - **Une API REST en FastAPI** pour les quatre objets du réseau (utilisateurs, publications, commentaires, likes), avec authentification HTTP Bearer et jetons JWT.
 - **Une base PostgreSQL**, avec des mots de passe hachés et salés.
@@ -25,8 +25,8 @@ En équipe, nous avons construit les éléments ci-dessous. J'ai participé au p
 
 ## Ce que ça a changé
 
-L'application tourne de bout en bout en local, et le README documente l'installation, l'architecture et nos choix.
+L'application tourne de bout en bout en local, et le README explique comment l'installer, comment elle est construite et pourquoi.
 
 ## Ce que j'en retiens
 
-Nous avons noté nos propres limites : images stockées en base64 dans la base, ce qui n'est pas idéal, pas de HTTPS en local, et un jeton de session exposé à une éventuelle faille XSS. Savoir dire ce qu'on améliorerait fait partie du travail.
+Tout n'est pas parfait, et on l'a écrit dans le projet : les images sont stockées en base64 dans la base, il n'y a pas de HTTPS en local, et le jeton de session serait exposé en cas de faille XSS. C'est par là que je commencerais si je le reprenais.

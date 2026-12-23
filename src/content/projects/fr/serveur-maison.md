@@ -11,32 +11,32 @@ diagram: serveur
 
 ## Le problème
 
-Je voulais héberger les photos, la musique et les films de la famille à la maison, plutôt que chez un fournisseur de cloud. Avec une contrainte forte : que rien ne soit visible depuis Internet, et qu'une machine compromise ne puisse pas atteindre le reste de la maison.
+Je voulais garder les photos, la musique et les films de la famille à la maison, plutôt que chez un fournisseur de cloud. À deux conditions : que rien ne soit visible depuis Internet, et que si le serveur est piraté, le reste de la maison reste hors d'atteinte.
 
 ## Ce que j'ai fait
 
-J'ai pensé la sécurité en couches, pour qu'aucune barrière ne soit seule :
+Il y a plusieurs barrières, pour que tout ne repose pas sur une seule :
 
 - **Le réseau.** Le serveur vit dans son propre réseau, derrière son propre routeur. Il ne peut pas joindre les appareils de la maison, et aucun port n'est ouvert sur Internet.
 - **L'accès.** On ne s'y connecte que par un tunnel chiffré, depuis quelques appareils approuvés. Chaque personne a des droits selon son rôle : administration, usage perso ou famille.
 - **La machine.** Disque chiffré, démarrage sécurisé, connexion par clé uniquement, mises à jour de sécurité automatiques.
 - **Les services.** Chacun tourne dans son conteneur Docker, avec son propre utilisateur sans droits.
 
-Autour, j'ai ajouté ce qui fait tenir un système dans la durée :
+Pour que ça tienne dans le temps, j'ai ajouté :
 
 - une surveillance toutes les 15 minutes, avec alertes sur mon téléphone ;
 - un rapport chaque semaine sur les mises à jour en attente ;
 - des mises à jour de conteneurs qui ne partent que si la sauvegarde de la nuit a réussi ;
 - une sauvegarde chiffrée chaque nuit, sur un disque déverrouillé seulement pendant la sauvegarde.
 
-Chaque décision, chaque incident et chaque écart avec le plan de départ est consigné dans un journal.
+Je note dans un journal les décisions, les incidents et tout ce qui s'écarte du plan de départ.
 
 ## Ce que ça a changé
 
-- Une dizaine de services utilisés au quotidien par la famille.
-- Une restauration testée en vrai : la photothèque complète rechargée dans une base de test, avec des comptages identiques.
-- Un test d'intrusion dont la première phase est validée : vu d'Internet, le serveur est invisible.
+- La famille utilise une dizaine de services au quotidien.
+- J'ai testé une vraie restauration : la photothèque complète, rechargée dans une base de test, avec le même nombre d'éléments.
+- La première phase du test d'intrusion est validée : vu d'Internet, le serveur est invisible. Les suivantes sont en cours.
 
 ## Ce que j'en retiens
 
-Un système fiable, c'est surtout ce qu'on prévoit pour le jour où quelque chose casse : alertes, sauvegardes testées et documentation. Les prochaines phases du test d'intrusion sont en cours.
+Installer les services n'est qu'une partie du travail. Le reste, c'est se préparer au jour où quelque chose casse : des alertes, des sauvegardes qu'on a vraiment testées et des notes à jour.

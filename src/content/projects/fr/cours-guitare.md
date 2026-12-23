@@ -14,11 +14,11 @@ diagram: guitare
 
 ## Le problème
 
-Quand on débute à la guitare, le manche ressemble à une grille sans repères. La gamme pentatonique permet de s'y retrouver, mais elle est souvent présentée comme cinq dessins à apprendre par cœur, sans expliquer d'où ils viennent.
+Quand on débute à la guitare, on se perd vite sur le manche. La gamme pentatonique aide à s'y retrouver, mais on la présente souvent comme cinq dessins à apprendre par cœur, sans dire d'où ils viennent.
 
 ## Ce que j'ai fait
 
-Le cours part de ce que tout le monde connaît, do ré mi fa sol la si, et montre qu'en retirant fa et si on obtient les cinq notes de la pentatonique. Ensuite, il présente les 5 positions (« box ») qui couvrent le manche.
+Le cours part de ce que tout le monde connaît, do ré mi fa sol la si, et montre qu'en retirant fa et si, on obtient les cinq notes de la pentatonique. Il présente ensuite les 5 positions (« box ») qui couvrent le manche.
 
 - **Un manche interactif**, dessiné en SVG : on choisit une box, on affiche le nom des notes ou les doigts à utiliser, et on l'écoute.
 - **13 exercices en tablature**, générés à partir des données des box et accompagnés du son : technique (hammer-on, pull-off, glissés), rythme et mémoire du manche.
@@ -28,7 +28,7 @@ Le cours part de ce que tout le monde connaît, do ré mi fa sol la si, et montr
 
 ## Côté technique
 
-- HTML, CSS et JavaScript, sans framework et sans dépendance : tout tient dans une seule page.
-- Les sons de guitare et d'accompagnement sont synthétisés en temps réel avec la Web Audio API, sans aucun fichier audio.
-- Les positions des 5 box sont décrites une seule fois, et le manche, les exercices et les quiz sont construits à partir de ces données.
-- L'interface s'adapte au mobile et prend en charge le mode sombre.
+- Tout tient dans une seule page en HTML, CSS et JavaScript, sans framework ni dépendance.
+- Il n'y a aucun fichier audio : la guitare et l'accompagnement sont synthétisés en direct avec la Web Audio API.
+- Les 5 box sont décrites une seule fois. Le manche, les exercices et les quiz sont construits à partir de là.
+- Le cours marche aussi sur téléphone et en mode sombre.

@@ -14,7 +14,7 @@ diagram: guitare
 
 ## The problem
 
-For a beginner, the guitar neck looks like a grid with no landmarks. The pentatonic scale helps you find your way, but it is often taught as five shapes to learn by heart, without explaining where they come from.
+When you start the guitar, it is easy to get lost on the neck. The pentatonic scale helps you find your way, but it is often taught as five shapes to learn by heart, without saying where they come from.
 
 ## What I did
 
@@ -28,7 +28,7 @@ The course starts from what everyone knows, do re mi fa sol la ti, and shows tha
 
 ## Under the hood
 
-- HTML, CSS and JavaScript, with no framework and no dependencies: it all fits in a single page.
-- Guitar and backing sounds are synthesised in real time with the Web Audio API, with no audio files.
-- The positions of the 5 boxes are described once, and the neck, the exercises and the quizzes are all built from that data.
-- The interface adapts to mobile and supports dark mode.
+- Everything fits in a single page of HTML, CSS and JavaScript, with no framework and no dependencies.
+- There are no audio files: the guitar and the backing track are synthesised live with the Web Audio API.
+- The 5 boxes are described once. The neck, the exercises and the quizzes are all built from there.
+- The course also works on a phone and in dark mode.

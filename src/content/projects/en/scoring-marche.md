@@ -10,14 +10,14 @@ order: 6
 
 ## The problem
 
-Help shape client recommendations from raw market data that was hard to read as it was.
+The goal was to help make client recommendations from raw market data that was hard to read as it was.
 
 ## What I did
 
-- Cleaned and analysed more than 100,000 observations and 50 variables in Python (Pandas).
-- Built a scoring model to rank items in the market.
-- A multi-view Power BI decision tool, to go from overview to detail.
+- I cleaned and analysed more than 100,000 observations and 50 variables in Python (Pandas).
+- I built a scoring model to rank items in the market.
+- I made a Power BI dashboard with several views, to go from overview to detail.
 
 ## What changed
 
-Recommendations now rest on a tool you can explore, rather than a spreadsheet.
+To prepare a recommendation, you explore the tool instead of digging through a spreadsheet.

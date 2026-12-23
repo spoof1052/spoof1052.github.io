@@ -12,11 +12,11 @@ diagram: reseau
 
 ## The problem
 
-The Fullstack Data course asked for a complete application built around data. We chose a social network: it forces you to handle accounts, content, relationships between users and real security concerns.
+The Fullstack Data course asked for a complete application built around data. We chose a social network because you have to handle accounts, content and relationships between users, and take security seriously.
 
 ## What we did
 
-As a team, we built what follows. I took part from start to finish.
+This was teamwork, and I took part from start to finish.
 
 - **A FastAPI REST API** for the network's four objects (users, posts, comments, likes), with HTTP Bearer authentication and JWT tokens.
 - **A PostgreSQL database**, with hashed and salted passwords.
@@ -25,8 +25,8 @@ As a team, we built what follows. I took part from start to finish.
 
 ## What changed
 
-The app runs end to end locally, and the README documents installation, architecture and our choices.
+The app runs end to end locally, and the README explains how to install it, how it is built and why.
 
 ## What I took from it
 
-We wrote down our own limits: images stored as base64 in the database, which isn't ideal, no HTTPS locally, and a session token exposed to a possible XSS flaw. Being able to say what you would improve is part of the job.
+It isn't perfect, and we said so in the project: images are stored as base64 in the database, there is no HTTPS locally, and the session token would be exposed by an XSS flaw. That is where I would start if I picked it up again.
