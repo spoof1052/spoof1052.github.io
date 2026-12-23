@@ -82,9 +82,9 @@ export const homePath = (lang: Lang) => (lang === 'fr' ? '/' : '/en/');
 export const bookText = {
   fr: {
     cover: 'Couverture', coverKicker: 'Portfolio · Data et IA', coverRole: "Ingénieur data et IA, diplômé d'ESIEE Paris.",
-    open: 'Ouvrir le livre', toc: 'Sommaire', about: 'À propos', work: "Sur l'établi", side: 'À côté de la data',
-    projectShort: 'Projet', path: 'Parcours', skills: 'Compétences', cvKicker: 'CV', contact: 'Contact', contactTitle: 'On en parle ?',
-    read: 'Lire la fiche', code: 'Code', demo: 'Démo', email: 'M’écrire', cv: 'CV (PDF)', notes: 'Notes', end: 'Fin',
+    open: 'Ouvrir le livre', toc: 'Sommaire', about: ui.fr['about.title'], work: ui.fr['work.title'], side: ui.fr['side.title'],
+    projectShort: 'Projet', path: ui.fr['path.title'], skills: ui.fr['skills.title'], cvKicker: 'CV', contact: 'Contact', contactTitle: ui.fr['contact.title'],
+    read: 'Lire la fiche', code: 'Code', demo: 'Démo', email: ui.fr['contact.email'], cv: 'CV (PDF)', notes: 'Notes', end: 'Fin',
     thanks: "Merci d'avoir feuilleté.", tabWork: 'Projets', tabSide: 'Perso', tabCv: 'CV', tabContact: 'Contact',
     classic: 'Version texte', classicNote: 'Tout le portfolio existe aussi en version texte, plus simple à lire sur petit écran →',
     prev: 'Page précédente', next: 'Page suivante', loading: 'Ouverture du livre…',
@@ -93,9 +93,9 @@ export const bookText = {
   },
   en: {
     cover: 'Cover', coverKicker: 'Portfolio · Data and AI', coverRole: 'Data and AI engineer, ESIEE Paris graduate.',
-    open: 'Open the book', toc: 'Contents', about: 'About', work: 'On the workbench', side: 'Beside the data',
-    projectShort: 'Project', path: 'Background', skills: 'Skills', cvKicker: 'CV', contact: 'Contact', contactTitle: "Let's talk",
-    read: 'Read more', code: 'Code', demo: 'Demo', email: 'Email me', cv: 'CV (PDF)', notes: 'Notes', end: 'The end',
+    open: 'Open the book', toc: 'Contents', about: ui.en['about.title'], work: ui.en['work.title'], side: ui.en['side.title'],
+    projectShort: 'Project', path: ui.en['path.title'], skills: ui.en['skills.title'], cvKicker: 'CV', contact: 'Contact', contactTitle: ui.en['contact.title'],
+    read: 'Read more', code: 'Code', demo: 'Demo', email: ui.en['contact.email'], cv: 'CV (PDF)', notes: 'Notes', end: 'The end',
     thanks: 'Thanks for reading.', tabWork: 'Work', tabSide: 'Side', tabCv: 'CV', tabContact: 'Contact',
     classic: 'Text version', classicNote: 'The whole portfolio also exists as a plain text page, easier to read on a small screen →',
     prev: 'Previous page', next: 'Next page', loading: 'Opening the book…',

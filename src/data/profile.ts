@@ -3,6 +3,7 @@ import type { Lang } from '@/i18n/ui';
 export const links = {
   github: 'https://github.com/spoof1052',
   linkedin: 'https://www.linkedin.com/in/titouan-conte-devolx-63a275285/',
+  cv: { fr: '/cv/CV_Titouan_Conte-Devolx.pdf', en: '/cv/CV_Titouan_Conte-Devolx_EN.pdf' },
   // L'adresse est assemblée au clic pour la cacher aux robots.
   emailUser: 'titouan.conte.devolx',
   emailDomain: 'gmail.com',

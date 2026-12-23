@@ -2,22 +2,20 @@
 // Page d'accueil en forme de livre 3D. Le contenu vient des mêmes sources que la version texte
 // (projets en Markdown, src/data/profile.ts, src/i18n/ui.ts) : rien à ressaisir ici.
 import '@/styles/global.css';
-import { getCollection } from 'astro:content';
-import { t, bookText, projectPath, classicPath, type Lang } from '@/i18n/ui';
+import { t, bookText, classicPath, type Lang } from '@/i18n/ui';
 import { about, path, skills, coursework, links } from '@/data/profile';
+import { projectsFor } from '@/data/projects';
 
 interface Props { lang: Lang; switchHref: string }
 const { lang, switchHref } = Astro.props;
 const tr = t(lang);
 const bt = bookText[lang];
 const otherLang = lang === 'fr' ? 'en' : 'fr';
-const all = (await getCollection('projects', (p) => p.id.startsWith(`${lang}/`))).sort((a, b) => a.data.order - b.data.order);
-const ordered = [...all.filter((p) => p.data.kind === 'data'), ...all.filter((p) => p.data.kind === 'perso')];
-const cvHref = lang === 'fr' ? '/cv/CV_Titouan_Conte-Devolx.pdf' : '/cv/CV_Titouan_Conte-Devolx_EN.pdf';
-const projects = ordered.map((p) => {
-  const slug = p.id.split('/')[1];
+const { work, side } = await projectsFor(lang);
+const cvHref = links.cv[lang];
+const projects = [...work, ...side].map((p) => {
   const { title, summary, period, context, stack, repo, demo, kind } = p.data;
-  return { slug, title, summary, period, context, stack, repo, demo, kind, href: projectPath(lang, slug) };
+  return { slug: p.slug, title, summary, period, context, stack, repo, demo, kind, href: p.href };
 });
 const data = {
   lang,

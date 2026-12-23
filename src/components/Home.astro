@@ -1,16 +1,13 @@
 ---
-import { getCollection } from 'astro:content';
-import { t, projectPath, type Lang } from '@/i18n/ui';
+import { t, type Lang } from '@/i18n/ui';
 import { about, path, skills, coursework, links } from '@/data/profile';
+import { projectsFor } from '@/data/projects';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const tr = t(lang);
-const all = (await getCollection('projects', (p) => p.id.startsWith(`${lang}/`))).sort((a, b) => a.data.order - b.data.order);
-const work = all.filter((p) => p.data.kind === 'data');
-const side = all.filter((p) => p.data.kind === 'perso');
-const cvHref = lang === 'fr' ? '/cv/CV_Titouan_Conte-Devolx.pdf' : '/cv/CV_Titouan_Conte-Devolx_EN.pdf';
-const slug = (id: string) => id.split('/')[1];
+const { work, side } = await projectsFor(lang);
+const cvHref = links.cv[lang];
 // Découpe « Février à août 2025 » en année (« 2025 ») et mois (« Février à août »), pour la règle des dates.
 const when = (period: string) => {
   const years = period.match(/\d{4}/g) ?? [];
@@ -44,7 +41,7 @@ const when = (period: string) => {
     <ul class="flex flex-col">
       {work.map((p) => (
         <li class="border-b-2 border-graphite first:border-t-2">
-          <a href={projectPath(lang, slug(p.id))} class="group grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4 py-6 no-underline sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-8">
+          <a href={p.href} class="group grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4 py-6 no-underline sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-8">
             <span class="flex items-start gap-2.5 pt-1">
               <span class="whitespace-nowrap border-l-2 border-pencil pl-2 font-slab text-xl font-bold leading-none tabular-nums text-pencil [transform:rotate(180deg)] [writing-mode:vertical-rl] sm:text-2xl">{when(p.data.period).year}</span>
               {when(p.data.period).months && <span class="hidden text-sm leading-snug text-walnut sm:inline">{when(p.data.period).months}</span>}
@@ -68,7 +65,7 @@ const when = (period: string) => {
       </div>
       <div class="grid gap-6 sm:grid-cols-2">
         {side.map((p) => (
-          <a href={projectPath(lang, slug(p.id))} class="press group flex flex-col gap-3 rounded-sm bg-ivory p-6 no-underline">
+          <a href={p.href} class="press group flex flex-col gap-3 rounded-sm bg-ivory p-6 no-underline">
             <span class="font-slab text-2xl font-medium leading-tight group-hover:text-pencil">{p.data.title}</span>
             <span class="text-base leading-relaxed text-graphite/85">{p.data.summary}</span>
           </a>

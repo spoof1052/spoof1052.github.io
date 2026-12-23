@@ -3,12 +3,11 @@ import { render, type CollectionEntry } from 'astro:content';
 import { t, homePath, type Lang } from '@/i18n/ui';
 import Diagram from '@/components/diagrams/Diagram.astro';
 
-interface Props { lang: Lang; entry: CollectionEntry<'projects'> }
-const { lang, entry } = Astro.props;
+interface Props { lang: Lang; slug: string; entry: CollectionEntry<'projects'> }
+const { lang, slug, entry } = Astro.props;
 const tr = t(lang);
 const { Content } = await render(entry);
 const d = entry.data;
-const slug = entry.id.split('/')[1];
 ---
 <main>
   <section class="bg-slate pb-14 pt-32 text-ivory">
