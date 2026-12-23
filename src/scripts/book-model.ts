@@ -194,6 +194,8 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
   /* onglets collés au bord des feuilles */
   const tabs = Object.entries(marks).map(([k, mk]) => {
     const i = +k, g = new Grid(8, 1), cv = document.createElement('canvas'); cv.width = 384; cv.height = Math.round(384 * (TAB_H + .02) / TAB_W);
+    // Le pied du dessin (.02) serait collé sur la page : on ne le montre pas
+    for (let c = 0; c <= 8; c++) g.uv[c * 2 + 1] = .02 / (TAB_H + .02);
     // Deux textures distinctes : un clone partagerait sa source et raterait la mise à jour après le chargement des polices
     const [tF, tB] = [0, 1].map(() => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }); tB.wrapS = THREE.RepeatWrapping; tB.repeat.x = -1;
     const ms = [[tF, THREE.FrontSide], [tB, THREE.BackSide]].map(([t, side]) => { const m = add(new THREE.Mesh(g.geo, crisp(new THREE.MeshStandardMaterial({ map: t as THREE.Texture, side: side as THREE.Side, alphaTest: .5, roughness: .6 })))); m.userData = { i, side: side === THREE.BackSide ? 1 : 0, tab: true }; pickables.push(m); return m });
@@ -390,17 +392,12 @@ export function createBook(n: number, marks: Record<number, Mark>, cloth: string
       }
       if (seen) lf.grid.done();
     }
-    /* onglets : ils suivent le bord supérieur de leur feuille */
+    /* onglets : ils suivent le bord supérieur de leur feuille et s'y arrêtent, sans jamais passer devant une page */
     for (const t of tabs) {
       const q = leaves[t.i].grid.pos, o = ROWS * (COLS + 1);
-      // Sous une autre page, l'onglet s'arrête au bord : sinon son pied percerait la page du dessus
-      const seen = leaves[t.i].mF.visible, y0 = PAGE_H / 2 - (seen ? .02 : 0), up = seen ? EPS * 2 : 0;
-      // Le dessin est coupé avec le pied, pas tassé : le nom de l'onglet ne bouge pas quand une page le recouvre
-      const foot = seen ? 0 : .02 / (TAB_H + .02);
-      if (t.g.uv[1] !== foot) { for (let c = 0; c <= 8; c++) t.g.uv[c * 2 + 1] = foot; t.g.geo.attributes.uv.needsUpdate = true }
       for (let c = 0; c <= 8; c++) {
         const s = Math.pow(t.mk.x + TAB_W * c / 8, 1 / 1.7) * COLS, c0 = Math.min(COLS - 1, Math.floor(s)), u = s - c0, k = (o + c0) * 3;
-        const x = lerp(q[k], q[k + 3], u), z = lerp(q[k + 2], q[k + 5], u) + up, dy = lerp(q[k + 1], q[k + 4], u) - PAGE_H / 2; t.g.put(c, x, y0 + dy, z); t.g.put(9 + c, x, PAGE_H / 2 + TAB_H + dy, z);
+        const x = lerp(q[k], q[k + 3], u), z = lerp(q[k + 2], q[k + 5], u), dy = lerp(q[k + 1], q[k + 4], u) - PAGE_H / 2; t.g.put(c, x, PAGE_H / 2 + dy, z); t.g.put(9 + c, x, PAGE_H / 2 + TAB_H + dy, z);
       } t.g.done();
     }
     /* signet */
