@@ -12,13 +12,13 @@ export const links = {
 export const about: Record<Lang, string[]> = {
   fr: [
     "Je suis ingénieur diplômé d'ESIEE Paris, en data science et IA. Ce qui me plaît, c'est quand un modèle sort du notebook et que quelqu'un s'en sert vraiment.",
-    "Chez Bouygues Telecom Entreprises, j'ai suivi un projet du début à la fin. J'ai travaillé avec les équipes métier, préparé 12 mois de tickets et entraîné un modèle, puis fait des tableaux de bord et des recommandations pour le comité de direction.",
+    "Chez Bouygues Telecom Entreprises, j'ai suivi un projet du début à la fin. J'ai travaillé avec les équipes métier, préparé 12 mois de tickets et entraîné un modèle, puis construit des tableaux de bord utilisés chaque semaine en comité.",
     "Je me sers de Claude et de Claude Code tous les jours. J'ai étudié un semestre en Corée du Sud et passé dix mois en Australie : je travaille aussi bien en anglais qu'en français.",
     'En dehors du code : basket en club, photo, menuiserie et cuisine du monde.',
   ],
   en: [
     "I'm an engineer from ESIEE Paris, specialised in data science and AI. What I enjoy is seeing a model leave the notebook and someone actually use it.",
-    "At Bouygues Telecom Entreprises, I followed a project from start to finish. I worked with the business teams, prepared 12 months of support tickets and trained a model, then built dashboards and wrote recommendations for the executive committee.",
+    "At Bouygues Telecom Entreprises, I followed a project from start to finish. I worked with the business teams, prepared 12 months of support tickets and trained a model, then built dashboards used every week in committee meetings.",
     "I use Claude and Claude Code every day. I studied in South Korea for a semester and spent ten months in Australia, so I'm as comfortable working in English as in French.",
     'Away from the keyboard: club basketball, photography, woodworking and cooking food from everywhere.',
   ],
@@ -28,14 +28,14 @@ type Step = { when: string; title: string; text: string };
 export const path: Record<Lang, Step[]> = {
   fr: [
     { when: 'Nov. 2025 – sept. 2026', title: 'Australie, immersion de 10 mois', text: 'Travail en restauration et en logistique chez un caviste, en anglais au quotidien. Anglais professionnel courant (TOEIC 920).' },
-    { when: 'Févr. – août 2025', title: 'Bouygues Telecom Entreprises', text: 'Stage data analyst et conseil. Modèle prédictif pour le SAV, tableaux de bord pour 3 équipes, recommandations au comité de direction.' },
+    { when: 'Févr. – août 2025', title: 'Bouygues Telecom Entreprises', text: 'Stage data analyst et conseil. Modèle prédictif pour le SAV, tableaux de bord pour 3 équipes, utilisés chaque semaine en comité.' },
     { when: 'Févr. – juin 2024', title: 'Ajou University, Corée du Sud', text: "Semestre d'échange, tous les cours en anglais." },
     { when: 'Été 2022', title: 'ESIEE Paris, stage R&D', text: 'Programme NeuroDiam : structuration et analyse de données expérimentales avec 3 doctorants.' },
     { when: '2020 – 2025', title: "ESIEE Paris, diplôme d'ingénieur", text: 'Science des données et IA : machine learning, deep learning, big data, Scala et Python, initiation à la cybersécurité.' },
   ],
   en: [
     { when: 'Nov 2025 – Sep 2026', title: 'Australia, 10-month immersion', text: 'Worked in hospitality and logistics for a spirits retailer, fully in English. Fluent professional English (TOEIC 920).' },
-    { when: 'Feb – Aug 2025', title: 'Bouygues Telecom Entreprises', text: 'Data analyst and consulting intern. Built a predictive model for customer support, dashboards for 3 teams, recommendations to the executive committee.' },
+    { when: 'Feb – Aug 2025', title: 'Bouygues Telecom Entreprises', text: 'Data analyst and consulting intern. Built a predictive model for customer support, dashboards for 3 teams, used every week in committee meetings.' },
     { when: 'Feb – Jun 2024', title: 'Ajou University, South Korea', text: 'Exchange semester, all courses taught in English.' },
     { when: 'Summer 2022', title: 'ESIEE Paris, R&D internship', text: 'NeuroDiam programme: structured and analysed experimental data with 3 PhD students.' },
     { when: '2020 – 2025', title: 'ESIEE Paris, engineering degree', text: 'Data science and AI: machine learning, deep learning, big data, Scala and Python, intro to cybersecurity.' },
