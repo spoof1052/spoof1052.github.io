@@ -110,11 +110,11 @@ export function createPages(D: Data, images: Record<string, HTMLImageElement>, s
   });
   pages.push({
     id: 'about', short: T.about, draw(c, R, k, side) {
-      let y = head(c, k, T.about, D.hero.title.join(' '));
+      let y = head(c, k, T.about, T.aboutTitle);
       for (const p of D.about) y = para(c, p, y, k, 31);
       y += 6 * k; c.fillStyle = OAK; rr(c, PAD, y, PW - PAD * 2, 74 * k, 8); c.fill();
       c.fillStyle = '#5BA36B'; c.beginPath(); c.arc(PAD + 34, y + 37 * k, 9, 0, 7); c.fill();
-      wrap(c, D.hero.status, PAD + 60, y + 47 * k, PW - PAD * 2 - 80, 26 * k, 700, 1.2, INK);
+      txt(c, D.hero.status, PAD + 60, y + 47 * k, fitSize(c, D.hero.status, PW - PAD * 2 - 80, 26 * k, 700), 700, INK);
       num(c, side, numbered.get('about')!); return y + 74 * k;
     },
   });
