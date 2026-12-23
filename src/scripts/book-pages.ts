@@ -1,8 +1,7 @@
 // Le contenu imprimé du livre : ordre et numéros des pages, marque-pages, liens directs, dessin de chaque page et ses zones.
 import type { Mark } from './book-model';
-import { ART, genericArt } from './book-art.ts';
 import {
-  OAK, GRA, IVORY, PENCIL, NAVY, INK, SEPIA, PAPER, SLAB, SANS, PW, PH, PAD, F,
+  OAK, OAKD, GRA, SLATE, IVORY, PENCIL, NAVY, INK, SEPIA, PAPER, SLAB, SANS, PW, PH, PAD, F,
   wrap, txt, fitSize, rr, num, head, para, tags, button, type Ctx, type Region,
 } from './book-draw.ts';
 
@@ -28,7 +27,13 @@ export type Data = {
 };
 type Page = { id: string; short: string; draw: (c: Ctx, R: Region[], k: number, side: number) => number; limit?: number; cover?: boolean };
 
-/** images : photos et textures par nom, ajoutées quand elles sont chargées ; sketch : un canvas où mettre une page en forme */
+// Motif d'un projet sans affiche, ou dont l'affiche n'est pas chargée
+function genericArt(c: Ctx, w: number, h: number, i: number) {
+  c.fillStyle = [SLATE, PENCIL, OAKD, GRA][i % 4]; c.fillRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(244,235,221,.25)'; c.lineWidth = 3; for (let r = 60; r < 600; r += 60) { c.beginPath(); c.arc(w * .7, h * .6, r, 0, 7); c.stroke() }
+}
+
+/** images : affiches des projets et texture de chêne par nom, ajoutées quand elles sont chargées ; sketch : un canvas où mettre une page en forme */
 export function createPages(D: Data, images: Record<string, HTMLImageElement>, sketch: () => HTMLCanvasElement) {
   const T = D.t;
   const idx = (p: Project) => D.projects.indexOf(p);
@@ -122,7 +127,7 @@ export function createPages(D: Data, images: Record<string, HTMLImageElement>, s
     id: 'p-' + p.slug, short: `${T.projectShort} ${idx(p) + 1}`,
     draw(c, R, k, side) {
       const AH = 540;
-      c.save(); c.beginPath(); c.rect(0, 0, PW, AH); c.clip(); (ART[p.slug] ?? ((c, w, h) => genericArt(c, w, h, idx(p))))(c, PW, AH, images[p.slug]); c.restore();
+      c.save(); c.beginPath(); c.rect(0, 0, PW, AH); c.clip(); if (images[p.slug]) c.drawImage(images[p.slug], 0, 0, PW, AH); else genericArt(c, PW, AH, idx(p)); c.restore();
       const kick = `${p.kind === 'data' ? T.work : T.side} · ${String(idx(p) + 1).padStart(2, '0')}`;
       let y = AH + 78;
       txt(c, kick.toUpperCase(), PAD, y, 26 * k, 700, NAVY); txt(c, p.period, PW - PAD, y, 26 * k, 400, SEPIA, 'right');

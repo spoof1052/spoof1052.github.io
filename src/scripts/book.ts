@@ -403,7 +403,7 @@ if (back) { veil.style.opacity = '1'; openAt(...spreadOf(pageOf('p-' + back))) }
 addEventListener('pageshow', (e) => { if (e.persisted && fly) { store.take('livre-retour'); comeBack(pages[fly.i * 2 + fly.sd].id.slice(2)) } });
 Promise.all([
   ...[[400, SANS], [700, SANS], [500, SLAB], [700, SLAB]].map(([w, f]) => document.fonts.load(F(+w, 40, f as string))),
-  loadImg('menuiserie', '/photos/range-buches-apres.jpg'),
+  ...D.projects.map((p) => loadImg(p.slug, `/livre/affiches/${p.slug}.svg`)),
   loadImg('chene', '/livre/chene.webp').then(() => { if (imgs.chene) { table.setWood(imgs.chene); wake() } }),
 ]).catch(() => {}).then(() => {
   repaint(); ui(); if (back) comeBack(back);
