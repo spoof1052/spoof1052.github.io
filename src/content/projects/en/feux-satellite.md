@@ -24,7 +24,7 @@ Every morning a GitHub Actions job, orchestrated by Dagster, fetches new detecti
 
 ## Three decisions that matter
 
-- **A blocking quality gate.** 161 dbt checks run before anything is published, plus a regression check: if a table shrinks by more than 1% compared with the day before, nothing is published and the previous version stays online. It paid off on the very first GitHub Actions run, which failed on a relative path and published nothing.
+- **A blocking quality gate.** More than 160 dbt checks run before anything is published, plus a regression check: if a table shrinks by more than 1% compared with the day before, nothing is published and the previous version stays online. It paid off on the very first GitHub Actions run, which failed on a relative path and published nothing.
 - **Flag rather than delete.** Doubtful detections (industrial sites, persistent heat, low confidence) are kept and labelled. Result: 60% of detections in France over 26 years are factories, and the regional ranking flips once that filter is applied.
 - **Measure what does not depend on the instrument.** I count cell-days (about 1 km² on fire on a given day) rather than detections, and the "large fire" threshold is calibrated per satellite. With a single threshold, large fires went from 20 a year before 2012 to 90 after, only because VIIRS sees better; with calibration, 20.1 and 20.4.
 
@@ -32,11 +32,11 @@ Every morning a GitHub Actions job, orchestrated by Dagster, fetches new detecti
 
 - **Satellites see large fires, not small ones**: 86.5% of reported fires of 100 ha or more are detected, against 6% of fires under 1 ha. I measured the chance-match rate (dates shifted by a year) before drawing conclusions.
 - **The season starts earlier in the farming north, not in the south**: about −17 days per decade in Centre-Val de Loire and Hauts-de-France, almost nothing in Provence-Alpes-Côte d'Azur. This is a description, not a statistical test.
-- **A large-fire risk model** per département and per day (gradient boosting, validated year by year on past data only) beats a simple seasonal baseline: AUC 0.892 against 0.740, and the riskiest 5% of days hold 59% of large-fire starts.
+- **A large-fire risk model** per département and per day (gradient boosting, validated year by year on past data only) beats a simple seasonal baseline: AUC 0.968 against 0.864 over 74 natural fire starts, and the riskiest 5% of days hold 82% of them, against 57% for the baseline.
 
 ## How I evaluated it
 
-245 pytest tests and 161 dbt checks run in CI on every change, with ruff and mypy. I checked the cases that matter by hand: the industrial sites filtered out, named one by one; the match with reported fires, tested at 0, 2 and 5 km; the industrial filter against the 2022 Gironde fires, where it drops 9% of real detections, a limit I kept and documented. The 26-year backfill loaded 794,772 rows without a failure, and the full pipeline runs in under 2 minutes for €0.
+More than 250 pytest tests and 160 dbt checks run in CI on every change, with ruff and mypy. I checked the cases that matter by hand: the industrial sites filtered out, named one by one; the match with reported fires, tested at 0, 2 and 5 km; the industrial filter against the 2022 Gironde fires, where it drops 9% of real detections, a limit I kept and documented. The 26-year backfill loaded 794,772 rows without a failure, and the full pipeline runs in under 2 minutes for €0.
 
 ## How I built it
 
