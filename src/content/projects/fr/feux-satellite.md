@@ -33,7 +33,7 @@ L'historique remonte à novembre 2000. Je l'ai croisé avec les feux déclarés 
 ## Ce que montrent les données
 
 - **Les satellites voient les grands feux, pas les petits.** Ils repèrent 86,5 % des feux déclarés de 100 ha et plus, contre 6 % de ceux de moins de 1 ha.
-- **La saison commence plus tôt dans le nord agricole, pas dans le sud.** Environ 17 jours de moins par décennie en Centre-Val de Loire et dans les Hauts-de-France, presque rien en Provence-Alpes-Côte d'Azur. C'est une description, pas un test statistique.
+- **La saison commence plus tôt dans le nord agricole, pas dans le sud.** Elle avance d'environ 17 jours par décennie en Centre-Val de Loire et dans les Hauts-de-France, et presque pas en Provence-Alpes-Côte d'Azur. C'est une description, pas un test statistique.
 - **Le risque de grand feu se prévoit en partie.** Un modèle note chaque département pour aujourd'hui et les 15 jours suivants. Testé uniquement sur des années qu'il n'avait pas vues, il place 82 % des départs dans les 5 % de jours les plus risqués, contre 57 % pour une simple moyenne par mois et par département (AUC de 0,968 contre 0,864, sur 74 départs).
 
 ## Comment je l'ai vérifié
