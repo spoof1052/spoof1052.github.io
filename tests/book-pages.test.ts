@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPages, type Data } from '../src/scripts/book-pages.ts';
-import { ART } from '../src/scripts/book-art.ts';
 
 const project = (slug: string, kind: 'data' | 'perso') => ({ slug, kind, title: slug, summary: 'Résumé.', period: '2026', context: 'Seul', stack: ['SQL'], href: `/projets/${slug}/` });
 const data = (work: number, side: number): Data => ({
@@ -12,15 +11,15 @@ const data = (work: number, side: number): Data => ({
   contact: { lead: '', user: 'moi', domain: 'exemple.fr', linkedin: 'https://l', github: 'https://g', cv: '/cv.pdf' },
 });
 // Faux canvas : mesure les textes à peu près, compte les pages dessinées, ignore le reste
-function make(work = 7, side = 3) {
-  let drawn = 0, font = '';
+function make(work = 7, side = 3, images: Record<string, HTMLImageElement> = {}) {
+  const placed: unknown[] = []; let drawn = 0, font = '';
   const c = new Proxy({} as Record<string | symbol, unknown>, {
     get: (_, k) => k === 'measureText' ? (t: string) => ({ width: t.length * parseFloat(font.split(' ')[1]) * .5 })
-      : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'setTransform' ? () => { drawn++ } : () => {},
+      : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'setTransform' ? () => { drawn++ } : k === 'drawImage' ? (im: unknown) => { placed.push(im) } : () => {},
     set: (_, k, v) => { if (k === 'font') font = v; return true },
   });
   const canvas = { width: 1024, height: 1454, getContext: () => c } as unknown as HTMLCanvasElement;
-  return { ...createPages(data(work, side), {}, () => canvas), canvas, drawn: () => drawn };
+  return { ...createPages(data(work, side), images, () => canvas), canvas, placed, drawn: () => drawn };
 }
 
 test('ordre des pages et numéros imprimés', () => {
@@ -63,7 +62,8 @@ test('zones justes sans dessin préalable, et sans redessiner', () => {
   assert.ok(b.zones(b.pageOf('contact')).some((r) => r.mail));
 });
 
-test('chaque illustration se dessine', () => {
-  const c = make().canvas.getContext('2d')!; c.font = '700 20px x';
-  for (const draw of Object.values(ART)) draw(c, 1024, 540);
+test('une affiche chargée est posée sur sa page, sinon le motif par défaut', () => {
+  const affiche = {} as HTMLImageElement, b = make(7, 3, { d0: affiche });
+  b.zones(b.pageOf('p-d1')); assert.equal(b.placed.length, 0);
+  b.zones(b.pageOf('p-d0')); assert.deepEqual(b.placed, [affiche]);
 });
