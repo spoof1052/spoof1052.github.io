@@ -5,6 +5,7 @@ import { createBook, createTable, createRoom, normals, crisp, PAGE_H, TOP_Z } fr
 import { Paper } from './book-paper';
 import { createBookPosition, FICHE_STORAGE_KEY } from './book-position';
 import { createPages, type Data } from './book-pages';
+import { createTextures } from './book-textures';
 import { F, rr, PENCIL, PAPER, SLAB, SANS, PW, PH, type Region } from './book-draw';
 
 /* ---------- données envoyées par Book.astro ---------- */
@@ -58,11 +59,10 @@ const masks = [false, true].map((isBack) => {
   return () => { printed.coverMask(isBack, cv); t.needsUpdate = true };
 });
 function repaint() {
-  fresh.fill(false); printed.reset(); masks.forEach((m) => m()); model.repaint(); posed = false; around(); wake();
+  textures.stale(); printed.reset(); masks.forEach((m) => m()); model.repaint(); posed = false; textures.around(); wake();
 }
 // Les pages sont dessinées à la demande : celles qu'on voit et leurs voisines tout de suite, les autres une par une
 // quand le livre est immobile. Le chargement ne bloque pas, et aucune page n'arrive sans son texte.
-const fresh: boolean[] = Array(2 * n).fill(false), widths: number[] = Array(2 * n).fill(0);
 const maxTex = Math.min(renderer.capabilities.maxTextureSize, 4096), memory = small ? 170e6 : 340e6;
 // Largeur d'une page dessinée : deux points par pixel d'écran (jusqu'à 3 par pixel CSS), pour la lecture en quatre points,
 // dans la limite de la mémoire prévue pour l'ensemble des pages
@@ -71,32 +71,25 @@ function pageWidth(pi: number) {
   const cap = Math.sqrt(memory / (2 * n) / (PH / PW * 4 * 4 / 3));
   return Math.max(256, Math.min(maxTex, cap, Math.ceil(px * 1.03 / 32) * 32)) & ~3;
 }
-function print(pi: number, over?: (c: CanvasRenderingContext2D) => void) {
-  const W = pageWidth(pi), H2 = Math.round(PH * W / PW), t = prints[pi];
-  if (draft.width !== W || draft.height !== H2) { draft.width = W; draft.height = H2 }
-  printed.paint(pi, draft); over?.(draft.getContext('2d')!);
-  if (widths[pi] !== W) { t.dispose(); widths[pi] = W }
-  t.needsUpdate = true; renderer.initTexture(t); fresh[pi] = true;
-}
-function ensure(pi: number) { if (pi >= 0 && pi < 2 * n && !fresh[pi]) print(pi) }
-function around() { for (let pi = 2 * reading.cur - 3; pi <= 2 * reading.cur + 2; pi++) ensure(pi) }
-let ready = false, preparing = false;
-function prepare() {
-  const next = fresh.map((ok, pi) => ok ? -1 : pi).filter((pi) => pi >= 0).sort((a, b) => Math.abs(a - 2 * reading.cur) - Math.abs(b - 2 * reading.cur))[0];
-  preparing = ready && next !== undefined; if (!preparing) return;
-  if (!running && !fly) ensure(next);
-  setTimeout(prepare, running ? 150 : 24);
-}
+const textures = createTextures({
+  count: 2 * n, current: () => reading.cur, busy: () => running || !!fly, moving: () => running, width: pageWidth,
+  draw(pi, W, resized, over) {
+    const H2 = Math.round(PH * W / PW), t = prints[pi];
+    if (draft.width !== W || draft.height !== H2) { draft.width = W; draft.height = H2 }
+    printed.paint(pi, draft); over?.(draft.getContext('2d')!);
+    if (resized) t.dispose();
+    t.needsUpdate = true; renderer.initTexture(t);
+  },
+});
 // La fenêtre a changé de taille : les pages sont redessinées à leur nouvelle taille une fois le geste fini
 let retouch: ReturnType<typeof setTimeout>;
 function resize() {
   clearTimeout(retouch); retouch = setTimeout(() => {
-    widths.forEach((w, pi) => { if (fresh[pi] && Math.abs(pageWidth(pi) / w - 1) > .04) fresh[pi] = false });
-    if (fresh.every(Boolean)) return; around(); wake(); if (!preparing) prepare();
+    if (!textures.resized()) return; textures.around(); wake(); textures.resume();
   }, 200);
 }
 // La carte graphique peut perdre sa mémoire (onglet resté longtemps en arrière-plan) : on redessine tout
-renderer.domElement.addEventListener('webglcontextrestored', () => { scene.environment = createRoom(renderer); repaint(); if (!preparing) prepare() });
+renderer.domElement.addEventListener('webglcontextrestored', () => { scene.environment = createRoom(renderer); repaint(); textures.resume() });
 
 /* ---------- pose du livre ---------- */
 const H = PAGE_H;
@@ -211,8 +204,8 @@ function openAt(at: number, sd: 'left' | 'right') {
 // Un bouton imprimé sur la page s'enfonce brièvement quand on le touche
 function press(pi: number, r: Region) {
   if (!settled()) return;
-  print(pi, (c) => { c.fillStyle = 'rgba(181,83,46,.45)'; rr(c, r.x, r.y, r.w, r.h, 6); c.fill() }); touch();
-  setTimeout(() => { print(pi); touch() }, 190);
+  textures.print(pi, (c) => { c.fillStyle = 'rgba(181,83,46,.45)'; rr(c, r.x, r.y, r.w, r.h, 6); c.fill() }); touch();
+  setTimeout(() => { textures.print(pi); touch() }, 190);
 }
 
 function step(real: number) {
@@ -283,7 +276,7 @@ function visible(): number[] {
 }
 const linksBox = $('links');
 function ui() {
-  const vis = visible(); around();
+  const vis = visible(); textures.around();
   $('label').textContent = reading.cur === 0 ? T.open : vis.map((p) => pages[p].short).join(' · ');
   $('ctrl').style.setProperty('--done', String(reading.cur === 0 ? 0 : (vis[vis.length - 1] + 1) / pages.length)); // avancée dans le livre
   ($('prev') as HTMLButtonElement).disabled = reading.cur === 0; ($('next') as HTMLButtonElement).disabled = reading.cur === n;
@@ -413,7 +406,7 @@ Promise.all([
   for (const m of hidden) { m.visible = true; m.geometry.setDrawRange(0, 0) }
   renderer.render(scene, camera);
   for (const m of hidden) { m.visible = false; m.geometry.setDrawRange(0, Infinity) }
-  ready = true; prepare();
+  textures.start();
 });
 (window as unknown as Record<string, unknown>).__book = { next, prev, go, goPage, pages, Pp,
   // Pour les captures : fige le livre dans un état donné, sans attendre l'animation
