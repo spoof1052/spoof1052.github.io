@@ -1,6 +1,6 @@
 ---
 title: "Menuiserie : deux meubles sur mesure"
-summary: "Un range-bûches construit et une bibliothèque pivotante en projet, conçus à partir de mesures réelles et vérifiés avant de couper."
+summary: "Un range-bûches que j'ai construit, et une bibliothèque pivotante encore à l'état de plans."
 period: "Novembre 2026"
 context: "Projets perso, menuiserie"
 stack: ["Python", "Conception paramétrique", "Sapin massif", "Règles de visserie"]

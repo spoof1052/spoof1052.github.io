@@ -1,6 +1,6 @@
 ---
 title: "Satellite-detected fires in France"
-summary: "A pipeline that publishes 26 years of satellite-detected fires every morning, checked by 161 tests before anything goes live."
+summary: "A public dashboard of fires in France, updated every day. It draws on 26 years of NASA satellite detections and forecasts the risk for each department."
 period: "December 2026"
 context: "Personal project"
 stack: ["Python", "DuckDB", "dbt", "Dagster", "scikit-learn", "GitHub Actions", "GitHub Pages", "Cloudflare Workers AI", "GeoParquet", "Plotly", "pytest", "ruff", "mypy"]
