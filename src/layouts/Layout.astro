@@ -2,6 +2,7 @@
 import '@/styles/global.css';
 import MobileNav from '@/components/MobileNav.astro';
 import { t, homePath, type Lang } from '@/i18n/ui';
+import { FICHE_STORAGE_KEY } from '@/scripts/book-position';
 
 interface Props { lang: Lang; title?: string; description?: string; switchHref: string; dark?: boolean; anchorBase?: string }
 const { lang, title, description, switchHref, anchorBase } = Astro.props;
@@ -36,9 +37,9 @@ const otherLang = lang === 'fr' ? 'en' : 'fr';
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_GB'} />
     <meta name="twitter:card" content="summary_large_image" />
-    <script is:inline>
+    <script is:inline define:vars={{ ficheStorageKey: FICHE_STORAGE_KEY }}>
       // Posé par le livre quand on clique sur « Lire la fiche » : joue l'arrivée une seule fois
-      try { if (sessionStorage.getItem('livre-fiche') === location.pathname) document.documentElement.classList.add('from-book'); sessionStorage.removeItem('livre-fiche'); } catch {}
+      try { if (sessionStorage.getItem(ficheStorageKey) === location.pathname) document.documentElement.classList.add('from-book'); sessionStorage.removeItem(ficheStorageKey); } catch {}
     </script>
   </head>
   <body class="min-h-screen bg-oak text-graphite">
