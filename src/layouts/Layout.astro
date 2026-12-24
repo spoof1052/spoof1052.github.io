@@ -1,11 +1,12 @@
 ---
 import '@/styles/global.css';
+import Seo from '@/components/Seo.astro';
 import MobileNav from '@/components/MobileNav.astro';
 import { t, homePath, type Lang } from '@/i18n/ui';
 import { FICHE_STORAGE_KEY } from '@/scripts/book-position';
 
-interface Props { lang: Lang; title?: string; description?: string; switchHref: string; dark?: boolean; anchorBase?: string }
-const { lang, title, description, switchHref, anchorBase } = Astro.props;
+interface Props { lang: Lang; title?: string; description?: string; switchHref: string; dark?: boolean; anchorBase?: string; /** Page à référencer à la place de celle-ci, et sa traduction */ canonical?: string; canonicalSwitch?: string }
+const { lang, title, description, switchHref, anchorBase, canonical, canonicalSwitch } = Astro.props;
 const tr = t(lang);
 const home = homePath(lang);
 // Sur la version texte, les liens du menu restent dans la page ; ailleurs, ils ouvrent le livre à la bonne page.
@@ -24,19 +25,7 @@ const otherLang = lang === 'fr' ? 'en' : 'fr';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{pageTitle}</title>
-    <meta name="description" content={description ?? tr('meta.description')} />
-    <link rel="alternate" hreflang={otherLang} href={new URL(switchHref, Astro.site)} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={description ?? tr('meta.description')} />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
-    <meta property="og:image" content={new URL('/og.png', Astro.site)} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_GB'} />
-    <meta name="twitter:card" content="summary_large_image" />
+    <Seo lang={lang} title={pageTitle} description={description ?? tr('meta.description')} switchHref={canonicalSwitch ?? switchHref} canonical={canonical} />
     <script is:inline define:vars={{ ficheStorageKey: FICHE_STORAGE_KEY }}>
       // Posé par le livre quand on clique sur « Lire la fiche » : joue l'arrivée une seule fois
       try { if (sessionStorage.getItem(ficheStorageKey) === location.pathname) document.documentElement.classList.add('from-book'); sessionStorage.removeItem(ficheStorageKey); } catch {}
