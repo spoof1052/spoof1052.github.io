@@ -42,6 +42,8 @@ const person = {
 <title>{title}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={url} />
+{/* Prouve à Google Search Console que le site est à moi : à garder, sinon l'accès est perdu */}
+{isHome && <meta name="google-site-verification" content="UzAUQpXhslay6FWrZBt0-GEPXY0Rfkqvw17VVsnU_VQ" />}
 <link rel="alternate" hreflang={lang} href={url} />
 <link rel="alternate" hreflang={otherLang} href={abs(switchHref)} />
 <link rel="alternate" hreflang="x-default" href={frHref} />
