@@ -1,0 +1,59 @@
+---
+// Tout ce que lisent les moteurs de recherche et les aperçus de lien : une seule source pour le livre et les autres pages.
+import { homePath, type Lang } from '@/i18n/ui';
+import { links } from '@/data/profile';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** La même page dans l'autre langue */
+  switchHref: string;
+  /** Adresse à référencer, si ce n'est pas celle de la page (la version texte renvoie vers le livre) */
+  canonical?: string;
+}
+const { lang, title, description, switchHref, canonical = Astro.url.pathname } = Astro.props;
+const abs = (href: string) => new URL(href, Astro.site).href;
+const url = abs(canonical);
+const isHome = canonical === homePath(lang);
+const otherLang = lang === 'fr' ? 'en' : 'fr';
+const frHref = lang === 'fr' ? url : abs(switchHref);
+// Dit aux moteurs que ce site est celui d'une personne précise, avec ses profils publics.
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url,
+  name: title,
+  inLanguage: lang,
+  mainEntity: {
+    '@type': 'Person',
+    '@id': abs('/#titouan-conte-devolx'),
+    name: 'Titouan Conte-Devolx',
+    alternateName: 'Titouan Conte Devolx',
+    givenName: 'Titouan',
+    familyName: 'Conte-Devolx',
+    url: abs('/'),
+    jobTitle: lang === 'fr' ? 'Ingénieur data et IA' : 'Data and AI engineer',
+    alumniOf: { '@type': 'CollegeOrUniversity', name: 'ESIEE Paris' },
+    sameAs: [links.linkedin, links.github],
+  },
+};
+---
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={url} />
+<link rel="alternate" hreflang={lang} href={url} />
+<link rel="alternate" hreflang={otherLang} href={abs(switchHref)} />
+<link rel="alternate" hreflang="x-default" href={frHref} />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Titouan Conte-Devolx" />
+<meta property="og:url" content={url} />
+<meta property="og:image" content={abs('/og.png')} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_GB'} />
+<meta name="twitter:card" content="summary_large_image" />
+{isHome && <script is:inline type="application/ld+json" set:html={JSON.stringify(person).replace(/</g, '\\u003c')} />}

@@ -53,6 +53,12 @@ La page d'accueil (`/` et `/en/`) est un livre qu'on feuillette : couverture, so
 - À propos, parcours, compétences, liens : `src/data/profile.ts`
 - Couleurs et polices : `src/styles/global.css` (bloc `@theme`)
 
+## Référencement (Google, Bing)
+
+- Titre, description, adresse de référence, langues et fiche « personne » (schema.org) : `src/components/Seo.astro`.
+- `/sitemap.xml` et `/robots.txt` sont générés à chaque construction ; un nouveau projet s'ajoute tout seul.
+- La version texte désigne le livre comme page à référencer, pour que les deux ne se concurrencent pas.
+
 ## Photo d'ouverture
 
 Dépose la photo dans `public/photos/hero.jpg`, puis remplace le fond uni de la première section dans `src/components/Home.astro`.

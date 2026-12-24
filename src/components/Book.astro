@@ -2,6 +2,7 @@
 // Page d'accueil en forme de livre 3D. Le contenu vient des mêmes sources que la version texte
 // (projets en Markdown, src/data/profile.ts, src/i18n/ui.ts) : rien à ressaisir ici.
 import '@/styles/global.css';
+import Seo from '@/components/Seo.astro';
 import { t, bookText, classicPath, type Lang } from '@/i18n/ui';
 import { about, path, skills, coursework, links } from '@/data/profile';
 import { projectsFor } from '@/data/projects';
@@ -37,19 +38,7 @@ const title = tr('meta.title');
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={tr('meta.description')} />
-    <link rel="alternate" hreflang={otherLang} href={new URL(switchHref, Astro.site)} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={tr('meta.description')} />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
-    <meta property="og:image" content={new URL('/og.png', Astro.site)} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_GB'} />
-    <meta name="twitter:card" content="summary_large_image" />
+    <Seo lang={lang} title={title} description={tr('meta.description')} switchHref={switchHref} />
     <noscript><meta http-equiv="refresh" content={`0; url=${classicPath(lang)}`} /></noscript>
   </head>
   <body class="book-body">
