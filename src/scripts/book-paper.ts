@@ -13,6 +13,8 @@ const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 export class Paper {
   u = new Float32Array(K * M); v = new Float32Array(K * M); private f = new Float32Array(K * M);
   target = 0; still = true;
+  /** Fermeté du papier : 1 = papier fin, plus haut = la feuille se cambre et se vrille moins */
+  firm = 1;
   private hand: { k: number; m: number; from: number; h: number; t: number; held: boolean } | null = null;
   private time = 0;
   /** Pose la feuille d'un côté (ou à une position donnée), sans mouvement */
@@ -35,7 +37,7 @@ export class Paper {
   speed() { let a = 0; for (const x of this.v) a += x; return a / (K * M) }
   step(dt: number) {
     if (this.still) return;
-    const { u, v, f } = this, sub = Math.ceil(dt / STEP), h = dt / sub;
+    const { u, v, f } = this, bend = BEND * this.firm, twist = TWIST * this.firm, sub = Math.ceil(dt / STEP), h = dt / sub;
     for (let q = 0; q < sub; q++) {
       this.time += h; const hd = this.hand; let grip = 0, pull = PULL;
       if (hd) {
@@ -47,9 +49,9 @@ export class Paper {
         const o = m * K + k, x = u[o], s = k / (K - 1);
         let a = -WEIGHT * Math.cos(Math.PI * x) * (.35 + .65 * s) + (hd?.held ? 0 : pull * (this.target - x)) - (AIR + AIR_EDGE * s) * v[o];
         // Souplesse : chaque point est rappelé vers ses voisins ; près de la reliure, le papier est retenu
-        if (k > 0) a += BEND * (u[o - 1] - x); if (k < K - 1) a += BEND * (u[o + 1] - x);
-        if (m > 0) a += TWIST * (u[o - K] - x); if (m < M - 1) a += TWIST * (u[o + K] - x);
-        a += vm * 3.4 * s * Math.sin(this.time * 21 + m * 1.7 - k * .8); // frémissement dans l'air
+        if (k > 0) a += bend * (u[o - 1] - x); if (k < K - 1) a += bend * (u[o + 1] - x);
+        if (m > 0) a += twist * (u[o - K] - x); if (m < M - 1) a += twist * (u[o + K] - x);
+        a += vm * 3.4 / this.firm * s * Math.sin(this.time * 21 + m * 1.7 - k * .8); // frémissement dans l'air
         if (hd && grip > 0) { const d = (k - hd.k) ** 2 / 1.7 + (m - hd.m) ** 2 / 1.3; a += HAND * grip * Math.exp(-d) * 2.2 * (hd.h - x) }
         f[o] = a;
       }

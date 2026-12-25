@@ -98,6 +98,10 @@ const Pp = Array(n).fill(0), V = Array(n).fill(0), Tg = Array(n).fill(0), S = Ar
 const sheet = Array.from({ length: n }, () => new Paper()), rigid = (i: number) => i === 0 || i === n - 1;
 let drag: { i: number; dir: number; p: number; s: number; y: number } | null = null;
 const mq = matchMedia('(max-width:700px)');
+// Papier fin sur téléphone et tablette ; un peu plus ferme sur ordinateur, où la page est vue en grand et sa souplesse paraît exagérée
+const touchy = matchMedia('(max-width:700px), (pointer:coarse)');
+const firmness = () => { const firm = touchy.matches ? 1 : 2.5; sheet.forEach((s) => { s.firm = firm }) };
+firmness(); touchy.addEventListener('change', firmness);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 let q: ReturnType<typeof setInterval>; // tourne plusieurs pages à la suite
 const reading = createBookPosition({ pages: pages.length, phone: () => mq.matches });
